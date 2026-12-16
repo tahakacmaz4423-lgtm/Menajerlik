@@ -117,7 +117,7 @@
           g.strokeStyle = p === owner ? '#f5ff7a' : p.role === 'GK' ? '#111' : kit.edge;
           g.stroke();
           g.fillStyle = p.role === 'GK' ? '#111' : kit.text;
-          g.font = `700 ${Math.round(R * 1.05)}px "Barlow Condensed", system-ui, sans-serif`;
+          g.font = `700 ${Math.round(R * 1.05)}px Manrope, Inter, system-ui, sans-serif`;
           g.textAlign = 'center'; g.textBaseline = 'middle';
           g.fillText(String(p.num || ''), x, y + R * 0.06);
         }
@@ -141,11 +141,11 @@
         g.fillRect(0, ch * 0.4, cw, ch * 0.2);
         g.fillStyle = f.side >= 0 ? this.kits[f.side].fill : '#fff';
         if (f.side >= 0 && lum(g.fillStyle) < 0.25) g.fillStyle = this.kits[f.side].edge;
-        g.font = `800 ${Math.round(ch * 0.085)}px "Barlow Condensed", system-ui, sans-serif`;
+        g.font = `800 ${Math.round(ch * 0.085)}px Manrope, Inter, system-ui, sans-serif`;
         g.textAlign = 'center'; g.textBaseline = 'middle';
         g.fillText(f.text, cw / 2, ch * 0.475);
         g.fillStyle = '#fff';
-        g.font = `600 ${Math.round(ch * 0.035)}px "Barlow Condensed", system-ui, sans-serif`;
+        g.font = `600 ${Math.round(ch * 0.035)}px Manrope, Inter, system-ui, sans-serif`;
         g.fillText(f.sub || '', cw / 2, ch * 0.555);
       }
     }
