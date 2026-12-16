@@ -1,0 +1,628 @@
+{
+  "league": {
+    "id": "es1",
+    "name": "La Liga",
+    "country": "İspanya",
+    "season": "2026/27",
+    "tier": 1,
+    "clubs": 20,
+    "relegation": 3,
+    "dataDate": "2026-11-21",
+    "changes": {
+      "relegated": [
+        "Real Oviedo",
+        "Girona",
+        "Mallorca"
+      ],
+      "promoted": [
+        "Racing Santander",
+        "Deportivo La Coruña",
+        "Málaga"
+      ]
+    },
+    "sources": {
+      "facts": "en.wikipedia.org — '2026–27 La Liga' ve kulüp sayfaları"
+    }
+  },
+  "_fields": {
+    "facts": "name, fullName, founded, city, stadium, capacity: Wikipedia (2026–27 La Liga sayfası ve kulüp bilgi kutuları)",
+    "colors/rivals": "kulüp renkleri ve bilinen derbiler (genel bilgi, oyun görseli için)",
+    "game": "OYUN TAHMİNİ — itibar, bütçeler (milyon €; maaş bütçesi yıllık), finans, altyapı, tesis, taraftar ve yönetim beklentisi gerçek veri değildir"
+  },
+  "clubs": [
+    {
+      "id": "rma",
+      "name": "Real Madrid",
+      "short": "RMA",
+      "fullName": "Real Madrid Club de Fútbol",
+      "founded": 1902,
+      "city": "Madrid",
+      "stadium": "Santiago Bernabéu",
+      "capacity": 83186,
+      "colors": [
+        "#ffffff",
+        "#febe10"
+      ],
+      "rivals": [
+        "fcb",
+        "atm"
+      ],
+      "game": {
+        "rep": 98,
+        "transferBudget": 140,
+        "wageBudget": 330,
+        "finance": 5,
+        "academy": 17,
+        "facilities": 20,
+        "fans": 20,
+        "expectation": "champ"
+      },
+      "aliases": [
+        "Real Madrid"
+      ]
+    },
+    {
+      "id": "fcb",
+      "name": "Barcelona",
+      "short": "FCB",
+      "fullName": "Futbol Club Barcelona",
+      "founded": 1899,
+      "city": "Barcelona",
+      "stadium": "Spotify Camp Nou",
+      "capacity": 62652,
+      "colors": [
+        "#a50044",
+        "#004d98"
+      ],
+      "rivals": [
+        "rma",
+        "esp"
+      ],
+      "game": {
+        "rep": 97,
+        "transferBudget": 80,
+        "wageBudget": 290,
+        "finance": 2,
+        "academy": 20,
+        "facilities": 18,
+        "fans": 20,
+        "expectation": "champ"
+      },
+      "aliases": [
+        "FC Barcelona",
+        "Barça"
+      ]
+    },
+    {
+      "id": "atm",
+      "name": "Atlético Madrid",
+      "short": "ATM",
+      "fullName": "Club Atlético de Madrid, S.A.D.",
+      "founded": 1903,
+      "city": "Madrid",
+      "stadium": "Riyadh Air Metropolitano",
+      "capacity": 70813,
+      "colors": [
+        "#cb3524",
+        "#272e61"
+      ],
+      "rivals": [
+        "rma"
+      ],
+      "game": {
+        "rep": 90,
+        "transferBudget": 80,
+        "wageBudget": 200,
+        "finance": 3,
+        "academy": 16,
+        "facilities": 18,
+        "fans": 18,
+        "expectation": "top"
+      },
+      "aliases": [
+        "Atlético de Madrid",
+        "Atletico Madrid"
+      ]
+    },
+    {
+      "id": "ath",
+      "name": "Athletic Bilbao",
+      "short": "ATH",
+      "fullName": "Athletic Club",
+      "founded": 1898,
+      "city": "Bilbao",
+      "stadium": "San Mamés",
+      "capacity": 53289,
+      "colors": [
+        "#ee2523",
+        "#ffffff"
+      ],
+      "rivals": [
+        "rso"
+      ],
+      "game": {
+        "rep": 84,
+        "transferBudget": 40,
+        "wageBudget": 110,
+        "finance": 4,
+        "academy": 19,
+        "facilities": 16,
+        "fans": 17,
+        "expectation": "euro"
+      },
+      "aliases": [
+        "Athletic Club",
+        "Athletic"
+      ]
+    },
+    {
+      "id": "rso",
+      "name": "Real Sociedad",
+      "short": "RSO",
+      "fullName": "Real Sociedad de Fútbol, S.A.D.",
+      "founded": 1909,
+      "city": "San Sebastián",
+      "stadium": "Reale Arena",
+      "capacity": 39313,
+      "colors": [
+        "#0067b1",
+        "#ffffff"
+      ],
+      "rivals": [
+        "ath"
+      ],
+      "game": {
+        "rep": 82,
+        "transferBudget": 35,
+        "wageBudget": 100,
+        "finance": 4,
+        "academy": 18,
+        "facilities": 16,
+        "fans": 14,
+        "expectation": "euro"
+      }
+    },
+    {
+      "id": "bet",
+      "name": "Real Betis",
+      "short": "BET",
+      "fullName": "Real Betis Balompié, S.A.D.",
+      "founded": 1907,
+      "city": "Sevilla",
+      "stadium": "La Cartuja",
+      "capacity": 70000,
+      "colors": [
+        "#0bb363",
+        "#ffffff"
+      ],
+      "rivals": [
+        "sev"
+      ],
+      "game": {
+        "rep": 82,
+        "transferBudget": 35,
+        "wageBudget": 110,
+        "finance": 3,
+        "academy": 14,
+        "facilities": 15,
+        "fans": 17,
+        "expectation": "euro"
+      },
+      "aliases": [
+        "Betis"
+      ]
+    },
+    {
+      "id": "vil",
+      "name": "Villarreal",
+      "short": "VIL",
+      "fullName": "Villarreal Club de Fútbol, S.A.D.",
+      "founded": 1923,
+      "city": "Villarreal",
+      "stadium": "Estadio de la Cerámica",
+      "capacity": 23008,
+      "colors": [
+        "#ffe667",
+        "#005187"
+      ],
+      "rivals": [
+        "val"
+      ],
+      "game": {
+        "rep": 83,
+        "transferBudget": 45,
+        "wageBudget": 110,
+        "finance": 4,
+        "academy": 16,
+        "facilities": 16,
+        "fans": 10,
+        "expectation": "euro"
+      },
+      "aliases": [
+        "Villarreal CF"
+      ]
+    },
+    {
+      "id": "val",
+      "name": "Valencia",
+      "short": "VAL",
+      "fullName": "Valencia Club de Fútbol, S. A. D.",
+      "founded": 1919,
+      "city": "Valencia",
+      "stadium": "Mestalla",
+      "capacity": 49430,
+      "colors": [
+        "#ffffff",
+        "#ee3524"
+      ],
+      "rivals": [
+        "lev",
+        "vil"
+      ],
+      "game": {
+        "rep": 80,
+        "transferBudget": 25,
+        "wageBudget": 90,
+        "finance": 2,
+        "academy": 16,
+        "facilities": 14,
+        "fans": 17,
+        "expectation": "mid"
+      },
+      "aliases": [
+        "Valencia CF"
+      ]
+    },
+    {
+      "id": "sev",
+      "name": "Sevilla",
+      "short": "SEV",
+      "fullName": "Sevilla Fútbol Club, S.A.D.",
+      "founded": 1890,
+      "city": "Sevilla",
+      "stadium": "Ramón Sánchez-Pizjuán",
+      "capacity": 43883,
+      "colors": [
+        "#ffffff",
+        "#d4021d"
+      ],
+      "rivals": [
+        "bet"
+      ],
+      "game": {
+        "rep": 80,
+        "transferBudget": 20,
+        "wageBudget": 90,
+        "finance": 2,
+        "academy": 16,
+        "facilities": 15,
+        "fans": 17,
+        "expectation": "mid"
+      },
+      "aliases": [
+        "Sevilla FC"
+      ]
+    },
+    {
+      "id": "cel",
+      "name": "Celta Vigo",
+      "short": "CEL",
+      "fullName": "Real Club Celta de Vigo, S.A.D.",
+      "founded": 1923,
+      "city": "Vigo",
+      "stadium": "Balaídos",
+      "capacity": 24870,
+      "colors": [
+        "#8ac3ee",
+        "#ffffff"
+      ],
+      "rivals": [
+        "dep"
+      ],
+      "game": {
+        "rep": 76,
+        "transferBudget": 20,
+        "wageBudget": 65,
+        "finance": 3,
+        "academy": 15,
+        "facilities": 13,
+        "fans": 12,
+        "expectation": "mid"
+      },
+      "aliases": [
+        "Celta",
+        "RC Celta"
+      ]
+    },
+    {
+      "id": "osa",
+      "name": "Osasuna",
+      "short": "OSA",
+      "fullName": "Club Atlético Osasuna",
+      "founded": 1920,
+      "city": "Pamplona",
+      "stadium": "El Sadar",
+      "capacity": 23576,
+      "colors": [
+        "#d91a21",
+        "#0a346f"
+      ],
+      "rivals": [],
+      "game": {
+        "rep": 74,
+        "transferBudget": 15,
+        "wageBudget": 55,
+        "finance": 3,
+        "academy": 13,
+        "facilities": 13,
+        "fans": 12,
+        "expectation": "mid"
+      },
+      "aliases": [
+        "CA Osasuna"
+      ]
+    },
+    {
+      "id": "ray",
+      "name": "Rayo Vallecano",
+      "short": "RAY",
+      "fullName": "Rayo Vallecano de Madrid, S.A.D.",
+      "founded": 1924,
+      "city": "Madrid (Vallecas)",
+      "stadium": "Vallecas / Butarque",
+      "capacity": 14708,
+      "colors": [
+        "#ffffff",
+        "#e53027"
+      ],
+      "rivals": [],
+      "game": {
+        "rep": 72,
+        "transferBudget": 12,
+        "wageBudget": 45,
+        "finance": 2,
+        "academy": 11,
+        "facilities": 10,
+        "fans": 10,
+        "expectation": "safe"
+      },
+      "aliases": [
+        "Rayo"
+      ]
+    },
+    {
+      "id": "get",
+      "name": "Getafe",
+      "short": "GET",
+      "fullName": "Getafe Club de Fútbol, S.A.D.",
+      "founded": 1983,
+      "city": "Getafe",
+      "stadium": "Coliseum",
+      "capacity": 16500,
+      "colors": [
+        "#005999",
+        "#ffffff"
+      ],
+      "rivals": [],
+      "game": {
+        "rep": 71,
+        "transferBudget": 10,
+        "wageBudget": 45,
+        "finance": 3,
+        "academy": 11,
+        "facilities": 11,
+        "fans": 8,
+        "expectation": "safe"
+      },
+      "aliases": [
+        "Getafe CF"
+      ]
+    },
+    {
+      "id": "esp",
+      "name": "Espanyol",
+      "short": "ESP",
+      "fullName": "Reial Club Deportiu Espanyol de Barcelona, S.A.D.",
+      "founded": 1900,
+      "city": "Cornellà de Llobregat",
+      "stadium": "RCDE Stadium",
+      "capacity": 37776,
+      "colors": [
+        "#007fc8",
+        "#ffffff"
+      ],
+      "rivals": [
+        "fcb"
+      ],
+      "game": {
+        "rep": 72,
+        "transferBudget": 12,
+        "wageBudget": 50,
+        "finance": 2,
+        "academy": 14,
+        "facilities": 13,
+        "fans": 11,
+        "expectation": "safe"
+      },
+      "aliases": [
+        "RCD Espanyol"
+      ]
+    },
+    {
+      "id": "ala",
+      "name": "Alavés",
+      "short": "ALA",
+      "fullName": "Deportivo Alavés, S.A.D.",
+      "founded": 1921,
+      "city": "Vitoria-Gasteiz",
+      "stadium": "Mendizorrotza",
+      "capacity": 19840,
+      "colors": [
+        "#0761af",
+        "#ffffff"
+      ],
+      "rivals": [],
+      "game": {
+        "rep": 70,
+        "transferBudget": 10,
+        "wageBudget": 40,
+        "finance": 3,
+        "academy": 11,
+        "facilities": 11,
+        "fans": 9,
+        "expectation": "safe"
+      },
+      "aliases": [
+        "Deportivo Alavés"
+      ]
+    },
+    {
+      "id": "elc",
+      "name": "Elche",
+      "short": "ELC",
+      "fullName": "Elche Club de Fútbol, S.A.D.",
+      "founded": 1923,
+      "city": "Elche",
+      "stadium": "Martínez Valero",
+      "capacity": 31388,
+      "colors": [
+        "#ffffff",
+        "#05642c"
+      ],
+      "rivals": [],
+      "game": {
+        "rep": 68,
+        "transferBudget": 10,
+        "wageBudget": 40,
+        "finance": 3,
+        "academy": 10,
+        "facilities": 11,
+        "fans": 10,
+        "expectation": "safe"
+      },
+      "aliases": [
+        "Elche CF"
+      ]
+    },
+    {
+      "id": "lev",
+      "name": "Levante",
+      "short": "LEV",
+      "fullName": "Levante Unión Deportiva, S.A.D.",
+      "founded": 1909,
+      "city": "Valencia",
+      "stadium": "Ciutat de València",
+      "capacity": 26354,
+      "colors": [
+        "#a9222f",
+        "#004f9f"
+      ],
+      "rivals": [
+        "val"
+      ],
+      "game": {
+        "rep": 68,
+        "transferBudget": 8,
+        "wageBudget": 35,
+        "finance": 2,
+        "academy": 11,
+        "facilities": 10,
+        "fans": 10,
+        "expectation": "safe"
+      },
+      "aliases": [
+        "Levante UD"
+      ]
+    },
+    {
+      "id": "rac",
+      "name": "Racing Santander",
+      "short": "RAC",
+      "fullName": "Real Racing Club de Santander, S.A.D.",
+      "founded": 1913,
+      "city": "Santander",
+      "stadium": "El Sardinero",
+      "capacity": 22308,
+      "colors": [
+        "#ffffff",
+        "#008c45"
+      ],
+      "rivals": [],
+      "game": {
+        "rep": 66,
+        "transferBudget": 8,
+        "wageBudget": 30,
+        "finance": 2,
+        "academy": 12,
+        "facilities": 10,
+        "fans": 11,
+        "expectation": "safe"
+      },
+      "aliases": [
+        "Racing de Santander",
+        "Racing"
+      ]
+    },
+    {
+      "id": "dep",
+      "name": "Deportivo La Coruña",
+      "short": "DEP",
+      "fullName": "Real Club Deportivo de A Coruña, S.A.D.",
+      "founded": 1906,
+      "city": "A Coruña",
+      "stadium": "Riazor",
+      "capacity": 32660,
+      "colors": [
+        "#1569b0",
+        "#ffffff"
+      ],
+      "rivals": [
+        "cel"
+      ],
+      "game": {
+        "rep": 70,
+        "transferBudget": 10,
+        "wageBudget": 40,
+        "finance": 2,
+        "academy": 13,
+        "facilities": 12,
+        "fans": 14,
+        "expectation": "safe"
+      },
+      "aliases": [
+        "Deportivo de A Coruña",
+        "Deportivo",
+        "Deportivo A Coruña"
+      ]
+    },
+    {
+      "id": "mal",
+      "name": "Málaga",
+      "short": "MAL",
+      "fullName": "Málaga Club de Fútbol, S.A.D.",
+      "founded": 1948,
+      "city": "Málaga",
+      "stadium": "La Rosaleda",
+      "capacity": 30044,
+      "colors": [
+        "#56a7dc",
+        "#ffffff"
+      ],
+      "rivals": [],
+      "game": {
+        "rep": 68,
+        "transferBudget": 8,
+        "wageBudget": 35,
+        "finance": 2,
+        "academy": 12,
+        "facilities": 11,
+        "fans": 13,
+        "expectation": "safe"
+      },
+      "aliases": [
+        "Málaga CF",
+        "Malaga"
+      ]
+    }
+  ]
+}

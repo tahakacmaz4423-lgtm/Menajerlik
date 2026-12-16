@@ -25,6 +25,14 @@
     che: ['round', 'band'], cov: ['pointed', 'chevron'], cry: ['french', 'halves'], eve: ['badge', 'band'], ful: ['heater', 'band'],
     hul: ['round', 'stripes'], ips: ['pointed', 'band'], lee: ['french', 'chevron'], liv: ['heater', 'chevron'], mci: ['round', 'sash'],
     mun: ['badge', 'diag'], new: ['pointed', 'stripes'], nfo: ['round', 'chevron'], sun: ['heater', 'stripes'], tot: ['french', 'band'],
+    rma: ['round', 'band'], fcb: ['french', 'stripes'], atm: ['pointed', 'stripes'], ath: ['heater', 'stripes'], rso: ['round', 'stripes'],
+    bet: ['badge', 'stripes'], vil: ['round', 'diag'], val: ['heater', 'band'], sev: ['badge', 'sash'], cel: ['pointed', 'band'],
+    osa: ['french', 'band'], ray: ['round', 'sash'], get: ['heater', 'halves'], esp: ['badge', 'stripes'], ala: ['pointed', 'stripes'],
+    elc: ['round', 'band'], lev: ['french', 'stripes'], rac: ['heater', 'chevron'], dep: ['badge', 'quarters'], mal: ['round', 'stripes'],
+    psg: ['round', 'band'], mar: ['heater', 'band'], mon: ['badge', 'diag'], lil: ['french', 'chevron'], lyo: ['round', 'sash'],
+    len: ['pointed', 'halves'], nic: ['heater', 'stripes'], ren: ['badge', 'halves'], str: ['round', 'chevron'], tou: ['french', 'quarters'],
+    brs: ['pointed', 'band'], aux: ['heater', 'sash'], ang: ['badge', 'stripes'], hac: ['round', 'halves'], lor: ['french', 'stripes'],
+    pfc: ['pointed', 'chevron'], tro: ['heater', 'quarters'], lem: ['round', 'hoops'],
   };
   const PATTERNS = ['halves', 'stripes', 'band', 'diag', 'sash', 'quarters', 'chevron', 'hoops'];
 

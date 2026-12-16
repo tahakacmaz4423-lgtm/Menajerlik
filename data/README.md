@@ -82,3 +82,4 @@ Kiralık sahibi başka ligdeki bir kulüpse `owner` alanı `<lig>:<kulüp>` biç
 |---|---|---|---|
 | tr1 Süper Lig | 2026/27 | Kadro listeleri 27 Ağustos – 4 Ekim 2026 arasında güncellenmiş; içe aktarma 16 Aralık 2026 | en.wikipedia.org (CC BY-SA 4.0) |
 | en1 Premier League | 2026/27 | Kadro listeleri 28 Ağustos – 12 Aralık 2026 arasında güncellenmiş; içe aktarma 16 Aralık 2026 | en.wikipedia.org (CC BY-SA 4.0) |
+| es1 La Liga | 2026/27 | Kadro listeleri 1 Eylül – 21 Kasım 2026 arasında güncellenmiş; içe aktarma 16 Aralık 2026 | en.wikipedia.org (CC BY-SA 4.0) |

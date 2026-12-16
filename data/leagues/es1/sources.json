@@ -1,0 +1,12 @@
+{
+  "league": "es1",
+  "season": "2026/27",
+  "note": "Kulüp kimliği -> İngilizce Wikipedia sayfa başlığı. Kadrolar bu sayfalardaki 'Current squad' / 'First-team squad' bölümünden okunur.",
+  "seasonPage": "2026–27 La Liga",
+  "clubs": {
+    "rma": "Real Madrid CF", "fcb": "FC Barcelona", "atm": "Atlético Madrid", "ath": "Athletic Bilbao", "rso": "Real Sociedad",
+    "bet": "Real Betis", "vil": "Villarreal CF", "val": "Valencia CF", "sev": "Sevilla FC", "cel": "RC Celta de Vigo",
+    "osa": "CA Osasuna", "ray": "Rayo Vallecano", "get": "Getafe CF", "esp": "RCD Espanyol", "ala": "Deportivo Alavés",
+    "elc": "Elche CF", "lev": "Levante UD", "rac": "Racing de Santander", "dep": "Deportivo de A Coruña", "mal": "Málaga CF"
+  }
+}

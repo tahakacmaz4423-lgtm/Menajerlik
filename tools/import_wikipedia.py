@@ -25,27 +25,30 @@ def api(params, offline, cache_key, cache):
         return cache[cache_key]
     if offline:
         raise KeyError(cache_key)
-    for attempt in range(8):
+    for attempt in range(12):
         try:
             url = API + '?' + urllib.parse.urlencode(params)
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=40) as r:
                 d = json.load(r)
             cache[cache_key] = d
-            time.sleep(1.5)
+            time.sleep(2.5)
             return d
         except Exception as e:  # 429 vb.
             print('  tekrar deneniyor:', e, file=sys.stderr)
-            time.sleep(5 * (attempt + 1))
+            time.sleep(min(60, 8 * (attempt + 1)))
     raise SystemExit('Wikipedia isteği başarısız: ' + cache_key)
 
 
 # ---------- wikitext yardımcıları ----------
 def section(t, names):
     for n in names:
-        m = re.search(r'^=+\s*' + n + r'\s*=+\s*$', t, re.M | re.I)
+        m = re.search(r'^(=+)\s*' + n + r'\s*=+\s*$', t, re.M | re.I)
         if m:
-            nxt = re.search(r'^=+[^=\n]+=+\s*$', t[m.end():], re.M)
-            return t[m.end(): m.end() + (nxt.start() if nxt else len(t) - m.end())]
+            lvl = len(m.group(1))  # bölüm, aynı ya da daha üst düzey bir başlığa kadar sürer (alt başlıklar dahil)
+            nxt = re.search(r'^={1,%d}[^=\n]+=+\s*$' % lvl, t[m.end():], re.M)
+            body = t[m.end(): m.end() + (nxt.start() if nxt else len(t) - m.end())]
+            if re.search(r'\{\{\s*(?:fs|football squad)[ _]player', body, re.I):
+                return body
     return None
 
 
@@ -97,7 +100,7 @@ def link_target(v):
 
 
 def parse_squad(t):
-    s = section(t, ['Current squad', 'First-team squad', 'First team squad', 'Squad', 'First team', 'Players'])
+    s = section(t, ['Current squad', r'First[- ]team squad', 'Squad', r'First[- ]team', 'Players'])
     if s is None:
         return None, []
     end = re.search(r'\{\{\s*(?:fs|football squad) end', s, re.I)
@@ -105,7 +108,7 @@ def parse_squad(t):
         s = s[:end.start()]  # yalnızca ilk kadro tablosu (altyapı / kiralık tabloları hariç)
     upd = re.search(r'\{\{updated\|([^}|]*)', s, re.I)
     ps = []
-    for tp in templates(s, r'(?:fs|football squad) player'):
+    for tp in templates(s, r'(?:fs|football squad)[ _]player'):
         f = fields(tp)
         nm = f.get('name', '')
         ps.append({
