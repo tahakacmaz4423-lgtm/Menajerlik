@@ -1,0 +1,499 @@
+{
+  "league": {
+    "id": "tr1",
+    "name": "Süper Lig",
+    "country": "Türkiye",
+    "season": "2026/27",
+    "tier": 1,
+    "clubs": 18,
+    "relegation": 3,
+    "dataDate": "2026-10-04",
+    "changes": {
+      "relegated": [
+        "Antalyaspor",
+        "Kayserispor",
+        "Fatih Karagümrük"
+      ],
+      "promoted": [
+        "Erzurumspor",
+        "Amed",
+        "Çorum"
+      ]
+    },
+    "sources": {
+      "facts": "en.wikipedia.org — '2026–27 Süper Lig' ve kulüp sayfaları"
+    }
+  },
+  "_fields": {
+    "facts": "name, fullName, founded, city, stadium, capacity: Wikipedia (2026–27 Süper Lig sayfası ve kulüp bilgi kutuları)",
+    "colors/rivals": "kulüp renkleri ve bilinen derbiler (genel bilgi, oyun görseli için)",
+    "game": "OYUN TAHMİNİ — itibar, bütçeler, finans, altyapı, tesis, taraftar ve yönetim beklentisi gerçek veri değildir"
+  },
+  "clubs": [
+    {
+      "id": "gs",
+      "name": "Galatasaray",
+      "short": "GS",
+      "fullName": "Galatasaray Spor Kulübü",
+      "founded": 1905,
+      "city": "İstanbul (Sarıyer)",
+      "stadium": "Rams Park",
+      "capacity": 53387,
+      "colors": [
+        "#a90432",
+        "#fdb912"
+      ],
+      "rivals": [
+        "fb",
+        "bjk"
+      ],
+      "game": {
+        "rep": 95,
+        "transferBudget": 32,
+        "wageBudget": 95,
+        "finance": 3,
+        "academy": 15,
+        "facilities": 17,
+        "fans": 20,
+        "expectation": "champ"
+      }
+    },
+    {
+      "id": "fb",
+      "name": "Fenerbahçe",
+      "short": "FB",
+      "fullName": "Fenerbahçe Spor Kulübü",
+      "founded": 1907,
+      "city": "İstanbul (Kadıköy)",
+      "stadium": "Chobani Stadyumu (Şükrü Saracoğlu)",
+      "capacity": 47911,
+      "colors": [
+        "#0b2a6f",
+        "#ffed00"
+      ],
+      "rivals": [
+        "gs",
+        "bjk",
+        "ts"
+      ],
+      "game": {
+        "rep": 94,
+        "transferBudget": 30,
+        "wageBudget": 90,
+        "finance": 2,
+        "academy": 14,
+        "facilities": 17,
+        "fans": 20,
+        "expectation": "champ"
+      }
+    },
+    {
+      "id": "bjk",
+      "name": "Beşiktaş",
+      "short": "BJK",
+      "fullName": "Beşiktaş Jimnastik Kulübü",
+      "founded": 1903,
+      "city": "İstanbul (Beşiktaş)",
+      "stadium": "Tüpraş Stadyumu",
+      "capacity": 42684,
+      "colors": [
+        "#111111",
+        "#ffffff"
+      ],
+      "rivals": [
+        "gs",
+        "fb"
+      ],
+      "game": {
+        "rep": 90,
+        "transferBudget": 20,
+        "wageBudget": 70,
+        "finance": 2,
+        "academy": 14,
+        "facilities": 16,
+        "fans": 19,
+        "expectation": "top"
+      }
+    },
+    {
+      "id": "ts",
+      "name": "Trabzonspor",
+      "short": "TS",
+      "fullName": "Trabzonspor Kulübü",
+      "founded": 1967,
+      "city": "Trabzon",
+      "stadium": "Papara Park",
+      "capacity": 41061,
+      "colors": [
+        "#7a1033",
+        "#6cc0ee"
+      ],
+      "rivals": [
+        "fb",
+        "riz"
+      ],
+      "game": {
+        "rep": 84,
+        "transferBudget": 15,
+        "wageBudget": 50,
+        "finance": 2,
+        "academy": 15,
+        "facilities": 15,
+        "fans": 17,
+        "expectation": "top"
+      }
+    },
+    {
+      "id": "bsk",
+      "name": "Başakşehir",
+      "short": "İBFK",
+      "fullName": "İstanbul Başakşehir Futbol Kulübü",
+      "founded": 1990,
+      "city": "İstanbul (Başakşehir)",
+      "stadium": "Başakşehir Fatih Terim Stadyumu",
+      "capacity": 17067,
+      "colors": [
+        "#f26a21",
+        "#1c2c5b"
+      ],
+      "rivals": [],
+      "game": {
+        "rep": 74,
+        "transferBudget": 9,
+        "wageBudget": 28,
+        "finance": 3,
+        "academy": 12,
+        "facilities": 15,
+        "fans": 8,
+        "expectation": "euro"
+      }
+    },
+    {
+      "id": "sam",
+      "name": "Samsunspor",
+      "short": "SAM",
+      "fullName": "Samsunspor Futbol Kulübü",
+      "founded": 1965,
+      "city": "Samsun",
+      "stadium": "Samsun 19 Mayıs Stadyumu",
+      "capacity": 34346,
+      "colors": [
+        "#d50a1a",
+        "#ffffff"
+      ],
+      "rivals": [],
+      "game": {
+        "rep": 72,
+        "transferBudget": 8,
+        "wageBudget": 22,
+        "finance": 3,
+        "academy": 11,
+        "facilities": 13,
+        "fans": 13,
+        "expectation": "euro"
+      }
+    },
+    {
+      "id": "goz",
+      "name": "Göztepe",
+      "short": "GÖZ",
+      "fullName": "Göztepe Spor Kulübü",
+      "founded": 1925,
+      "city": "İzmir",
+      "stadium": "Gürsel Aksel Stadyumu",
+      "capacity": 23376,
+      "colors": [
+        "#ffcf00",
+        "#d4121e"
+      ],
+      "rivals": [],
+      "game": {
+        "rep": 70,
+        "transferBudget": 6,
+        "wageBudget": 16,
+        "finance": 3,
+        "academy": 12,
+        "facilities": 12,
+        "fans": 13,
+        "expectation": "mid"
+      }
+    },
+    {
+      "id": "eyp",
+      "name": "Eyüpspor",
+      "short": "EYP",
+      "fullName": "Eyüpspor Kulübü",
+      "founded": 1919,
+      "city": "İstanbul (Eyüpsultan)",
+      "stadium": "Esenyurt Necmi Kadıoğlu Stadı",
+      "capacity": 4274,
+      "colors": [
+        "#5b2a86",
+        "#f5c518"
+      ],
+      "rivals": [],
+      "game": {
+        "rep": 62,
+        "transferBudget": 4,
+        "wageBudget": 12,
+        "finance": 3,
+        "academy": 9,
+        "facilities": 10,
+        "fans": 6,
+        "expectation": "safe"
+      }
+    },
+    {
+      "id": "kas",
+      "name": "Kasımpaşa",
+      "short": "KAS",
+      "fullName": "Kasımpaşa Sportif Faaliyetler A.Ş.",
+      "founded": 1921,
+      "city": "İstanbul (Beyoğlu)",
+      "stadium": "Recep Tayyip Erdoğan Stadyumu",
+      "capacity": 13797,
+      "colors": [
+        "#0b3d91",
+        "#ffffff"
+      ],
+      "rivals": [],
+      "game": {
+        "rep": 64,
+        "transferBudget": 4,
+        "wageBudget": 13,
+        "finance": 3,
+        "academy": 10,
+        "facilities": 12,
+        "fans": 6,
+        "expectation": "safe"
+      }
+    },
+    {
+      "id": "kon",
+      "name": "Konyaspor",
+      "short": "KON",
+      "fullName": "Konyaspor Kulübü",
+      "founded": 1922,
+      "city": "Konya",
+      "stadium": "Konya Büyükşehir Belediye Stadyumu",
+      "capacity": 41135,
+      "colors": [
+        "#0a7a3b",
+        "#ffffff"
+      ],
+      "rivals": [],
+      "game": {
+        "rep": 68,
+        "transferBudget": 4,
+        "wageBudget": 14,
+        "finance": 2,
+        "academy": 11,
+        "facilities": 13,
+        "fans": 13,
+        "expectation": "mid"
+      }
+    },
+    {
+      "id": "aln",
+      "name": "Alanyaspor",
+      "short": "ALN",
+      "fullName": "Alanyaspor Kulübü",
+      "founded": 1948,
+      "city": "Alanya",
+      "stadium": "Alanya Oba Stadyumu",
+      "capacity": 9789,
+      "colors": [
+        "#f47b20",
+        "#0a7a3b"
+      ],
+      "rivals": [],
+      "game": {
+        "rep": 64,
+        "transferBudget": 4,
+        "wageBudget": 13,
+        "finance": 3,
+        "academy": 10,
+        "facilities": 13,
+        "fans": 7,
+        "expectation": "mid"
+      }
+    },
+    {
+      "id": "gfk",
+      "name": "Gaziantep FK",
+      "short": "GFK",
+      "fullName": "Gaziantep Futbol Kulübü A.Ş.",
+      "founded": 1988,
+      "city": "Gaziantep",
+      "stadium": "Gaziantep Stadyumu",
+      "capacity": 30320,
+      "colors": [
+        "#c8102e",
+        "#111111"
+      ],
+      "rivals": [],
+      "game": {
+        "rep": 63,
+        "transferBudget": 4,
+        "wageBudget": 12,
+        "finance": 2,
+        "academy": 9,
+        "facilities": 12,
+        "fans": 9,
+        "expectation": "safe"
+      }
+    },
+    {
+      "id": "gb",
+      "name": "Gençlerbirliği",
+      "short": "GB",
+      "fullName": "Gençlerbirliği Spor Kulübü",
+      "founded": 1923,
+      "city": "Ankara",
+      "stadium": "Eryaman Stadyumu",
+      "capacity": 20672,
+      "colors": [
+        "#e30613",
+        "#1a1a1a"
+      ],
+      "rivals": [],
+      "game": {
+        "rep": 64,
+        "transferBudget": 3,
+        "wageBudget": 11,
+        "finance": 2,
+        "academy": 13,
+        "facilities": 11,
+        "fans": 8,
+        "expectation": "safe"
+      }
+    },
+    {
+      "id": "koc",
+      "name": "Kocaelispor",
+      "short": "KOC",
+      "fullName": "Kocaelispor Kulübü",
+      "founded": 1966,
+      "city": "Kocaeli (İzmit)",
+      "stadium": "Kocaeli Stadyumu",
+      "capacity": 34829,
+      "colors": [
+        "#0f8a3c",
+        "#111111"
+      ],
+      "rivals": [],
+      "game": {
+        "rep": 63,
+        "transferBudget": 4,
+        "wageBudget": 12,
+        "finance": 3,
+        "academy": 9,
+        "facilities": 12,
+        "fans": 12,
+        "expectation": "safe"
+      }
+    },
+    {
+      "id": "riz",
+      "name": "Çaykur Rizespor",
+      "short": "RİZ",
+      "fullName": "Çaykur Rize Spor Kulübü",
+      "founded": 1953,
+      "city": "Rize",
+      "stadium": "Rize Şehir Stadyumu (Çaykur Didi)",
+      "capacity": 14879,
+      "colors": [
+        "#008c45",
+        "#1565c0"
+      ],
+      "rivals": [
+        "ts"
+      ],
+      "game": {
+        "rep": 63,
+        "transferBudget": 4,
+        "wageBudget": 12,
+        "finance": 3,
+        "academy": 10,
+        "facilities": 12,
+        "fans": 8,
+        "expectation": "safe"
+      }
+    },
+    {
+      "id": "erz",
+      "name": "Erzurumspor",
+      "short": "ERZ",
+      "fullName": "Erzurumspor Futbol Kulübü",
+      "founded": 1972,
+      "city": "Erzurum",
+      "stadium": "Kazım Karabekir Stadyumu",
+      "capacity": 20347,
+      "colors": [
+        "#1d3f8f",
+        "#ffffff"
+      ],
+      "rivals": [],
+      "game": {
+        "rep": 58,
+        "transferBudget": 2,
+        "wageBudget": 8,
+        "finance": 2,
+        "academy": 8,
+        "facilities": 10,
+        "fans": 10,
+        "expectation": "safe"
+      }
+    },
+    {
+      "id": "amd",
+      "name": "Amed",
+      "short": "AMD",
+      "fullName": "Amed Sportif Faaliyetler Kulübü",
+      "founded": 1972,
+      "city": "Diyarbakır",
+      "stadium": "Diyarbakır Stadyumu",
+      "capacity": 30480,
+      "colors": [
+        "#d0021b",
+        "#0a8a3e"
+      ],
+      "rivals": [],
+      "game": {
+        "rep": 58,
+        "transferBudget": 3,
+        "wageBudget": 9,
+        "finance": 3,
+        "academy": 7,
+        "facilities": 10,
+        "fans": 13,
+        "expectation": "safe"
+      }
+    },
+    {
+      "id": "cor",
+      "name": "Çorum FK",
+      "short": "ÇOR",
+      "fullName": "Çorum Futbol Kulübü A.Ş.",
+      "founded": 1997,
+      "city": "Çorum",
+      "stadium": "Çorum Şehir Stadyumu",
+      "capacity": 13119,
+      "colors": [
+        "#d0021b",
+        "#111111"
+      ],
+      "rivals": [],
+      "game": {
+        "rep": 57,
+        "transferBudget": 3,
+        "wageBudget": 9,
+        "finance": 3,
+        "academy": 7,
+        "facilities": 10,
+        "fans": 8,
+        "expectation": "safe"
+      }
+    }
+  ]
+}

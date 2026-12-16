@@ -1,0 +1,147 @@
+{
+  "_note": "OYUN TAHMİNİ (gerçek veri değildir). Biçim: \"Oyuncu adı\": \"genel_güç [ANA_MEVKİ [ALTERNATİF ...]]\". Mevki verilmezse Wikipedia'daki mevki yazısından çıkarılır. Listede olmayan oyuncuların gücü build.js içindeki yaş/kulüp/kariyer formülüyle tahmin edilir. 'pot=NN' ile gizli potansiyel elle verilebilir.",
+  "clubLevel": { "gs": 79, "fb": 78, "bjk": 75, "ts": 74, "bsk": 70, "sam": 69, "goz": 68, "kon": 67, "aln": 67, "kas": 66, "gfk": 66, "riz": 66, "koc": 66, "eyp": 65, "gb": 65, "cor": 65, "amd": 64, "erz": 63 },
+  "players": {
+    "gs": {
+      "Uğurcan Çakır": "82 GK", "Chadaille Bitshiabu": "72 CB", "Ismail Jakobs": "77 LB LW", "Eyüp Aydın": "70 DM CM",
+      "Davinson Sánchez": "80 CB", "Roland Sallai": "79 RW RB LW", "Gabriel Sara": "81 CM AM", "Leroy Sané": "82 RW LW AM",
+      "Yunus Akgün": "79 RW AM LW", "Eren Elmalı": "76 LB", "Lesley Ugochukwu": "75 DM CM", "Günay Güvenç": "72 GK",
+      "İlkay Gündoğan": "79 CM AM DM", "Deniz Gül": "72 ST", "Kaan Ayhan": "77 CB DM RB", "Jankat Yılmaz": "62 GK",
+      "Rafael Leão": "84 LW ST", "Armando Güner": "63 RW LW", "Lucas Torreira": "80 DM CM", "Abdülkerim Bardakcı": "79 CB",
+      "Victor Osimhen": "87 ST", "Barış Yılmaz": "80 LW RW ST", "Ada Yüzgeç": "58 ST", "Berat Luş": "62 RW LW",
+      "Renato Nhaga": "71 CM DM", "Aleksey Batrakov": "77 AM CM", "Kazımcan Karataş": "70 LB", "Wilfried Singo": "80 RB CB",
+      "Arda Ünyay": "64 CB", "Mario Lemina": "77 DM CM"
+    },
+    "fb": {
+      "Archie Brown": "77 LB LW", "İsmail Yüksek": "77 DM CM", "Mattéo Guendouzi": "81 CM DM", "Kerem Aktürkoğlu": "80 LW RW",
+      "Mert Hakan Yandaş": "72 CM AM", "Romelu Lukaku": "79 ST", "Marco Asensio": "81 AM RW", "Mason Greenwood": "83 RW ST LW",
+      "Tarık Çetin": "68 GK", "Yiğit Demir": "71 CB", "Nathan Aké": "80 CB LB", "İrfan Kahveci": "75 AM RW",
+      "Mert Müldür": "76 RB CB", "Vedat Muriqi": "77 ST", "Kojo Peprah Oppong": "74 CB", "Levent Mercan": "74 LB LW",
+      "Jayden Oosterwolde": "79 CB LB", "Nélson Semedo": "77 RB", "Bartuğ Elmaz": "70 DM CM", "Amara Diouf": "66 LW RW",
+      "Ederson": "84 GK", "Mert Günok": "74 GK", "Milan Škriniar": "82 CB", "Dorgeles Nene": "77 RW LW",
+      "Oğuz Aydın": "75 LW RW", "Ognjen Mimović": "72 RB", "N'Golo Kanté": "78 DM CM"
+    },
+    "bjk": {
+      "Alexander Nübel": "78 GK", "Wilfred Ndidi": "79 DM CM", "Salih Özcan": "75 DM CM", "Milot Rashica": "75 LW RW AM",
+      "Kartal Yılmaz": "72 DM CM", "Oh Hyeon-gyu": "75 ST", "Orkun Kökçü": "81 CM AM", "Kassoum Ouattara": "72 LB",
+      "Emmanuel Agbadou": "78 CB", "Junior Olaitan": "75 AM LW", "Ernest Poku": "76 RW LW", "Václav Černý": "77 RW AM LW",
+      "Leandro Trossard": "81 LW ST AM", "Fabio Miretti": "75 CM AM", "Taylan Bulut": "70 RB", "Mustafa Hekimoğlu": "64 ST",
+      "Dušan Vlahović": "82 ST", "İlhan Fakılı": "66 LW", "Rıdvan Yılmaz": "74 LB", "Tiago Djaló": "76 CB",
+      "Ümit Akdağ": "72 CB", "Emirhan Topçu": "74 CB", "Yasin Özcan": "70 CB LB", "Amir Murillo": "77 RB",
+      "Can Keleş": "70 RW LW", "Doğan Alemdar": "70 GK", "Semih Kılıçsoy": "72 ST LW"
+    },
+    "ts": {
+      "Ahmet Doğan Yıldırım": "60 GK", "Batista Mendy": "75 DM CB", "Samet Akaydin": "72 CB", "Okay Yokuşlu": "74 DM",
+      "Fabinho": "77 DM CB", "Ernest Muçi": "76 AM LW", "Benjamin Bouchouari": "75 CM DM", "Franculino": "75 ST",
+      "Mohamed Salah": "84 RW", "Ozan Tufan": "72 CM AM", "Umut Nayir": "69 ST", "Stefan Savić": "74 CB",
+      "Ruslan Malinovskyi": "75 AM CM", "Mustafa Eskihellaç": "71 LB LW", "Wagner Pina": "75 RB", "André Onana": "79 GK",
+      "Onuralp Çevikkan": "62 GK", "Tim Jabol-Folcarelli": "72 CM DM", "Chibuike Nwaiwu": "73 CB", "Paul Onuachu": "76 ST",
+      "Cenk Özkacar": "72 CB LB", "Arseniy Batahov": "72 CB", "Sidny Lopes Cabral": "72 LB", "Melih Kabasakal": "67 DM",
+      "Aral Şimşir": "71 LW RW", "Noah Saviolo": "68 RW", "Metehan Mimaroğlu": "66 RW LW"
+    },
+    "bsk": {
+      "Volkan Babacan": "70 GK", "Jerome Opoku": "74 CB", "Onur Ergün": "68 CM DM", "Onur Bulut": "69 RB",
+      "Yusuf Sarı": "72 RW LW", "Olivier Kemen": "74 CM DM", "Davie Selke": "74 ST", "Edin Višća": "70 RW",
+      "Abbosbek Fayzullaev": "74 AM LW", "Eldor Shomurodov": "75 ST", "Hamza Güreler": "64 CB", "Muhammed Şengezer": "72 GK",
+      "Umut Bozok": "70 ST", "Jakub Kałuziński": "71 CM DM", "Berkay Özcan": "71 CM AM", "Umut Güneş": "70 CM",
+      "Christopher Opéri": "71 LB", "Emin Bayram": "69 CB", "Ousseynou Ba": "72 CB", "Michał Karbownik": "70 LB RB",
+      "Saba Kharebashvili": "63 LB", "Ömer Ali Şahiner": "68 RB RW", "Andreas Skov Olsen": "76 RW", "Ivan Brnić": "71 RW LW",
+      "Bertuğ Yıldırım": "70 ST", "Deniz Dilmen": "62 GK", "Efe Arda Koyuncu": "63 CB"
+    },
+    "sam": {
+      "Okan Kocuk": "74 GK", "Joe Mendes": "70 RB", "Elliot Watt": "71 CM DM", "Celil Yüksel": "69 CM DM",
+      "Elayis Tavşan": "71 RW", "Samed Onur": "66 LW RW", "Tanguy Coulibaly": "73 LW RW", "Emre Kılınç": "70 LW RW",
+      "Fatih Kaya": "66 ST", "Jaurès Assoumou": "68 ST", "Strahinja Eraković": "74 CB", "Logi Tómasson": "73 LB",
+      "Mohamed Bayo": "71 ST", "Oskar Øhlenschlæger": "66 CM", "Yalçın Kayan": "68 CM AM", "Yunus Emre Çift": "66 CB",
+      "Gabriele Guarino": "69 CB", "Anto Sekongo": "66 AM", "Afonso Sousa": "72 CM AM", "Bedirhan Çetin": "62 CB",
+      "Bilal Bayazıt": "66 GK"
+    },
+    "goz": {
+      "Arda Özçimen": "66 GK", "Arda Okan Kurtulan": "69 RW LW", "Allan Godói": "71 CB", "Taha Altıkardeş": "70 CB",
+      "Rhaldney": "70 CM DM", "Alex Matos": "68 DM CM", "Alexis Antunes": "72 AM CM", "Juan": "73 ST",
+      "Efkan Bekiroğlu": "68 AM CM", "Ogün Bayrak": "68 RB", "Gökdeniz Bayrakdar": "68 LW RW", "Tino Anjorin": "70 AM CM",
+      "Noah Sonko Sundberg": "70 CB", "Novatus Miroshi": "69 LB DM", "Sinclair Armstrong": "69 ST", "Furkan Bayır": "68 CB",
+      "Luka Gugeshashvili": "71 GK", "Malcom Bokele": "71 CB", "Ibrahim Sabra": "64 ST", "Janderson": "71 ST LW"
+    },
+    "eyp": {
+      "Emre Bilgin": "63 GK", "Jawad El Yamiq": "71 CB", "Talha Ülvan": "66 RB", "Abdelhamid Sabiri": "71 AM CM",
+      "Lenny Pintor": "69 LW RW", "Simone Giordano": "67 LB", "Taşkın İlter": "66 CM", "Horațiu Moldovan": "72 GK",
+      "Zak Jules": "66 CB LB", "Mete Demir": "66 RW", "Konrad Michalak": "67 LW RW", "Chandrel Massanga": "66 CM DM",
+      "Bilal Boutobba": "66 RW AM"
+    },
+    "kas": {
+      "Andreas Gianniotis": "69 GK", "Cláudio Winck": "68 RB", "Adem Arous": "69 CB", "Haris Hajradinović": "72 AM",
+      "Mortadha Ben Ouanes": "69 LB", "Kévin Mouanga": "68 CB", "Andri Baldursson": "68 CM", "Jesurun Rak-Sakyi": "70 RW",
+      "Ömer Bayram": "64 LB", "Kerem Demirbay": "71 CM", "Fousseni Diabaté": "70 RW AM", "Güven Yalçın": "68 ST",
+      "Adrian Benedyczak": "70 ST", "Kamil Çörekçi": "64 RB", "Godfried Frimpong": "67 LB", "Matei Ilie": "67 CB",
+      "Ali Yavuz Kol": "66 ST LW"
+    },
+    "kon": {
+      "Deniz Ertaş": "64 GK", "Ahmet Oğuz": "64 RB", "Adil Demirbağ": "70 CB", "Uğurcan Yazğılı": "68 CB",
+      "Diogo Gonçalves": "71 RW", "Marko Jevtović": "69 DM", "Deniz Türüç": "68 AM", "Enis Bardhi": "72 AM CM",
+      "Jackson Muleka": "71 ST", "Bahadır Han Güngördü": "68 GK", "Chidozie Awaziem": "70 CB", "Yhoan Andzouana": "67 LB LW",
+      "Ebrima Colley": "70 LW RW", "Rayyan Baniya": "67 CB", "Arthur Masuaku": "69 LB", "Mostafa Mohamed": "72 ST",
+      "Melih İbrahimoğlu": "68 AM CM", "Jean-Luc Dompé": "70 LW", "Enis Destan": "66 ST", "Rajmund Tóth": "66 CM"
+    },
+    "aln": {
+      "Fidan Aliti": "70 CB", "Ianis Hagi": "74 AM LW", "Meschak Elia": "71 LW ST", "Hwang Ui-jo": "68 ST",
+      "Florent Hadergjonaj": "69 RB", "Gaius Makouta": "69 DM CM", "Maestro": "70 CM", "Paolo Fernandes": "70 RW AM",
+      "Paulo Victor": "64 GK", "Nuno Lima": "68 CB", "Fatih Aksoy": "69 CB", "İbrahim Kaya": "67 AM",
+      "Enes Keskin": "66 CM", "Yusuf Özdemir": "68 CM", "Iván Cédric": "66 ST", "Emre Demir": "64 AM RW"
+    },
+    "gfk": {
+      "Luis Pérez": "67 RB", "Drissa Camara": "70 DM CM", "Arda Kızıldağ": "69 CB", "Ulrich Meleke": "66 DM CB",
+      "Juninho Bacuna": "71 CM", "Victor Gidado": "66 AM", "Trivante Stewart": "68 ST", "Kacper Kozłowski": "72 AM CM",
+      "Mirza Cihan": "64 LW", "Myenty Abena": "69 CB", "Deian Sorescu": "70 RB RW", "Serdar Dursun": "67 ST",
+      "Abakar Sylla": "68 CB", "Sontje Hansen": "69 RW LW", "Kerim Çalhanoğlu": "64 LB", "Kacper Tobiasz": "70 GK",
+      "Halil Dervişoğlu": "70 ST", "Nazım Sangaré": "66 RB", "Alexandru Maxim": "71 AM", "Ataberk Dadakdeniz": "63 GK",
+      "Ogün Özçiçek": "66 DM", "Enver Kulašin": "63 RW"
+    },
+    "gb": {
+      "Thalisson": "67 CB", "Peter Etebo": "69 CM DM", "Dimitrios Goutas": "70 CB", "Tiago Gouveia": "70 RW",
+      "Pedro Mendes": "68 ST", "Franco Tongya": "69 LW AM", "Kévin Rodrigues": "67 LB", "Pedro Pereira": "66 RB",
+      "Adama Traoré": "68 AM RW", "Cheikh Niasse": "68 DM", "Sékou Koïta": "70 ST", "Gökhan Akkan": "67 GK",
+      "Oğulcan Ülgün": "66 DM", "Salih Uçan": "66 CM", "İrfan Can Eğribayat": "70 GK", "Abdurrahim Dursun": "66 LB",
+      "Fıratcan Üzüm": "64 CM", "Metehan Baltacı": "69 CB", "Ousmane Diabaté": "66 DM", "Prince Martor Jr.": "63 LW",
+      "Victor Orakpo": "64 ST", "Rafael Luís": "64 DM"
+    },
+    "koc": {
+      "Aleksandar Jovanović": "68 GK", "Anfernee Dijksteel": "68 RB CB", "Tanguy Zoukrou": "70 CB", "Emir Ortakaya": "66 CB",
+      "Matej Maglica": "69 CB", "Dan Agyei": "66 LW ST", "Tobias Gulliksen": "69 RW AM", "Bruno Petković": "71 ST",
+      "Berkan Kutlu": "70 CM", "Gonçalo Sousa": "64 LW", "Show": "70 DM", "Haydar Karataş": "60 RW",
+      "Mahamadou Susoho": "66 DM", "Massadio Haïdara": "66 LB", "Uğur Kaan Yıldız": "64 RB", "Onurcan Piri": "64 GK",
+      "Metehan Altunbaş": "63 ST", "Makana Baku": "68 LW", "Tayfur Bingöl": "64 RB", "Florian Ayé": "67 ST",
+      "Rigoberto Rivas": "68 RW RB"
+    },
+    "riz": {
+      "Husniddin Aliqulov": "69 CB", "Attila Mocsi": "69 CB", "Tayyip Talha Sanuç": "68 CB", "Moussa Diakité": "66 CM",
+      "Valentin Mihăilă": "71 LW RW", "Dal Varešanović": "70 AM", "Ali Sowe": "69 ST", "Ibrahim Olawoyin": "69 RW AM",
+      "Adedire Mebude": "67 RW LW", "Taylan Antalyalı": "69 CM DM", "Qazim Laçi": "70 CM DM", "Siaka Bakayoko": "65 CB",
+      "Ahmed Kutucu": "68 RW LW ST", "Gennaro Borrelli": "67 ST", "Zafer Görgen": "64 GK", "Taha Şahin": "65 RB",
+      "Iustin Doicaru": "62 RW", "Mithat Pala": "65 RB CM", "Can Bozdoğan": "66 CM", "Yahia Fofana": "73 GK",
+      "Modibo Sagnan": "68 CB", "Emrecan Bulut": "64 LW"
+    },
+    "erz": {
+      "Ertuğrul Taşkıran": "64 GK", "Festy Ebosele": "70 RB", "Yakup Kırtay": "62 CB", "Amar Gërxhaliu": "66 CB",
+      "Brandon Baiye": "65 DM CM", "Sefa Akgün": "64 CM", "Gyrano Kerk": "67 RW", "Eren Tozlu": "62 ST",
+      "Guram Giorbelidze": "65 LB", "Nihad Mujakić": "66 CB", "Ibrahim Diabate": "66 ST", "Miguel Cardoso": "66 LW AM",
+      "Mustafa Yumlu": "60 CB", "Elisha Owusu": "68 DM CM", "Orhan Ovacıklı": "60 RB", "Martín Rodríguez": "65 RW AM",
+      "Lawrence Agyekum": "66 CM", "Nariman Akhundzade": "66 LW"
+    },
+    "amd": {
+      "David Bates": "67 CB", "Lumbardh Dellova": "68 CB", "Cem Üstündağ": "63 CM", "Ermal Krasniqi": "67 LW RW",
+      "Furkan Soyalp": "66 CM", "Samuel Ballet": "66 ST", "Yira Sor": "69 LW RW", "Umut Meraş": "67 LB",
+      "Gökhan Gül": "65 DM CB", "Mehmet Yeşil": "64 CB", "Rayan Raveloson": "68 CM DM", "Burak Bozan": "61 GK",
+      "Amadou Cissé": "62 CB", "Alban Lafont": "72 GK", "Mbaye Diagne": "66 ST", "Kahraman Demirtaş": "63 CB",
+      "Ali Turap Bülbül": "62 RB", "Dia Saba": "67 AM", "Rayan Lutin": "64 CM", "Gift Orban": "70 ST"
+    },
+    "cor": {
+      "Marcos Felipe": "68 GK", "Çağlar Söyüncü": "73 CB", "Berat Özdemir": "69 DM", "Serdar Saatçı": "66 CB",
+      "Alexandre Penetra": "68 CB RB", "Hrvoje Smolčić": "67 CB", "Cengiz Ünder": "72 RW", "Markus Karlsbakk": "65 CM",
+      "Mame Thiam": "66 ST", "Mohamed Diomande": "70 CM", "Gökhan Sazdağı": "64 RB", "Youssoufa Moukoko": "70 ST",
+      "Fredy": "63 LW AM", "Emircan Gürlük": "62 LW", "Erhan Erentürk": "63 GK", "Jesús Ramírez": "68 ST",
+      "Ylber Ramadani": "70 DM", "Göktan Gürpüz": "64 AM", "Andrei Borza": "67 LB", "Ermin Mahmić": "67 AM",
+      "Ahmed Ildız": "64 CM", "Cemali Sertel": "63 LB", "Alexandros Kyziridis": "66 RW", "Atakan Akkaynak": "63 CM"
+    }
+  }
+}

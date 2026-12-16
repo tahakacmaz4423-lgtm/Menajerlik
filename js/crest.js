@@ -20,6 +20,7 @@
     kas: ['round', 'hoops'], kay: ['pointed', 'stripes'], kon: ['french', 'band'], aln: ['badge', 'diag'],
     ant: ['round', 'chevron'], gfk: ['heater', 'quarters'], gb: ['pointed', 'sash'], koc: ['badge', 'stripes'],
     fkg: ['french', 'chevron'], riz: ['round', 'halves'],
+    erz: ['heater', 'band'], amd: ['badge', 'halves'], cor: ['pointed', 'diag'],
   };
   const PATTERNS = ['halves', 'stripes', 'band', 'diag', 'sash', 'quarters', 'chevron', 'hoops'];
 

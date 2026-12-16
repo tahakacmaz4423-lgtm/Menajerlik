@@ -1,0 +1,21 @@
+{
+  "TUR": "Türkiye", "FRA": "Fransa", "SEN": "Senegal", "COL": "Kolombiya", "HUN": "Macaristan", "BRA": "Brezilya", "GER": "Almanya",
+  "POR": "Portekiz", "NGA": "Nijerya", "ARG": "Arjantin", "URU": "Uruguay", "GNB": "Gine-Bissau", "RUS": "Rusya", "CIV": "Fildişi Sahili",
+  "ENG": "İngiltere", "BEL": "Belçika", "ESP": "İspanya", "NED": "Hollanda", "KOS": "Kosova", "SVK": "Slovakya", "MLI": "Mali",
+  "SRB": "Sırbistan", "GHA": "Gana", "KOR": "Güney Kore", "BEN": "Benin", "CZE": "Çekya", "ITA": "İtalya", "ROU": "Romanya",
+  "PAN": "Panama", "AUT": "Avusturya", "EGY": "Mısır", "MNE": "Karadağ", "ALB": "Arnavutluk", "MAR": "Fas", "UKR": "Ukrayna",
+  "CPV": "Yeşil Burun Adaları", "CMR": "Kamerun", "BIH": "Bosna-Hersek", "UZB": "Özbekistan", "POL": "Polonya", "GEO": "Gürcistan",
+  "DEN": "Danimarka", "SWE": "İsveç", "SCO": "İskoçya", "ISL": "İzlanda", "GUI": "Gine", "UAE": "Birleşik Arap Emirlikleri",
+  "JOR": "Ürdün", "IRL": "İrlanda", "TAN": "Tanzanya", "GAM": "Gambiya", "CGO": "Kongo", "TUN": "Tunus", "COD": "Kongo DC",
+  "MKD": "Kuzey Makedonya", "ANG": "Angola", "CUW": "Curaçao", "JAM": "Jamaika", "SUR": "Surinam", "GRE": "Yunanistan",
+  "NOR": "Norveç", "CRO": "Hırvatistan", "HON": "Honduras", "LBR": "Liberya", "AZE": "Azerbaycan", "CHI": "Şili", "SUI": "İsviçre",
+  "MAD": "Madagaskar", "ISR": "İsrail", "COM": "Komorlar", "SYR": "Suriye", "VEN": "Venezuela", "USA": "ABD", "WAL": "Galler",
+  "NIR": "Kuzey İrlanda", "MEX": "Meksika", "JPN": "Japonya", "AUS": "Avustralya", "CAN": "Kanada", "ALG": "Cezayir", "BFA": "Burkina Faso",
+  "TOG": "Togo", "GAB": "Gabon", "ZAM": "Zambiya", "ZIM": "Zimbabve", "RSA": "Güney Afrika", "ECU": "Ekvador", "PAR": "Paraguay",
+  "PER": "Peru", "BOL": "Bolivya", "CRC": "Kosta Rika", "IRN": "İran", "IRQ": "Irak", "KSA": "Suudi Arabistan", "QAT": "Katar",
+  "SVN": "Slovenya", "BUL": "Bulgaristan", "FIN": "Finlandiya", "LTU": "Litvanya", "LVA": "Letonya", "EST": "Estonya", "BLR": "Belarus",
+  "MDA": "Moldova", "ARM": "Ermenistan", "KAZ": "Kazakistan", "CYP": "Kıbrıs", "LUX": "Lüksemburg", "MLT": "Malta", "HAI": "Haiti",
+  "MTN": "Moritanya", "SLE": "Sierra Leone", "GEQ": "Ekvator Ginesi", "CTA": "Orta Afrika Cumhuriyeti", "KEN": "Kenya", "UGA": "Uganda",
+  "ETH": "Etiyopya", "LBY": "Libya", "SUD": "Sudan", "MOZ": "Mozambik", "CHN": "Çin", "NZL": "Yeni Zelanda", "GLP": "Guadeloupe",
+  "MTQ": "Martinik", "GUF": "Fransız Guyanası", "TRI": "Trinidad ve Tobago", "DOM": "Dominik Cumhuriyeti", "CUB": "Küba"
+}

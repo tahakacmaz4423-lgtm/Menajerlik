@@ -79,6 +79,20 @@
     return p;
   }
 
+  // Veri tabanındaki gerçek oyuncuyu oyun durumuna ekler (ayrıntılı bilgiler korunur)
+  function addRealPlayer(state, t, d) {
+    const id = 'p' + state.nextId++;
+    const p = {
+      id, n: d.n, pos: d.pos, age: d.age, ovr: d.ovr, pot: d.pot, seed: KM.hash(d.rid), tm: t.id, cond: 100, num: d.num || 0, gen: false,
+      s: { app: 0, g: 0, a: 0, rt: 0 },
+      rid: d.rid, full: d.full, dob: d.dob, ageEst: d.ageEst, nat: d.nat, h: d.h, w: d.w, foot: d.foot, alt: d.alt,
+      loan: d.loan, owner: d.owner, contract: d.contract, mv: d.mv, wageW: d.wageW, cap: d.cap, at: d.at,
+    };
+    state.players[id] = p;
+    t.pl.push(id);
+    return p;
+  }
+
   function genName(r) {
     const N = KM.DATA.names;
     return r() < 0.62 ? pick(r, N.trFirst) + ' ' + pick(r, N.trLast) : pick(r, N.fFirst) + ' ' + pick(r, N.fLast);
@@ -124,7 +138,7 @@
     const r = KM.rng(seed);
     const lg = KM.DATA.leagues[0];
     const state = {
-      v: 1, seed, manager: manager || 'Menajer', user: teamId, league: lg.id, leagueName: lg.name,
+      v: 1, data: lg.real ? lg.id + '@' + lg.dataDate : null, seed, manager: manager || 'Menajer', user: teamId, league: lg.id, leagueName: lg.name,
       season: KM.START_SEASON, week: 0, nextId: 1, teams: {}, order: [], players: {}, fixtures: [],
       news: [], history: [], training: 'normal', settings: { speed: 2, autoSub: false }, sold: {},
     };
@@ -133,11 +147,19 @@
       const t = { id: td.id, name: td.name, short: td.short, c1: td.c1, c2: td.c2, rep: td.rep, budget: td.budget, level: td.level, formation: '4-2-3-1', tac: { men: 1, press: 1, pass: 1 }, xi: [], bench: [], pl: [] };
       state.teams[td.id] = t;
       state.order.push(td.id);
-      for (const line of td.players) {
-        const [n, pos, age, ovr] = line.split('|');
-        makePlayer(state, t, n, pos, +age, +ovr, fr, false);
+      if (td.defs) {
+        // Gerçek kadro (data/build): kurgusal oyuncu eklenmez
+        for (const d of td.defs) addRealPlayer(state, t, d);
+        const top = KM.squad(state, t).map((p) => p.ovr).sort((a, b) => b - a).slice(0, 16);
+        t.level = Math.round(top.reduce((a, b) => a + b, 0) / top.length) - 2; // altyapı/takviye üretimi için
+        Object.assign(t, { full: td.full, founded: td.founded, city: td.city, stadium: td.stadium, capacity: td.capacity, rivals: td.rivals, wageBudget: td.wageBudget, finance: td.finance, academy: td.academy, facilities: td.facilities, fans: td.fans, expectation: td.expectation });
+      } else {
+        for (const line of td.players) {
+          const [n, pos, age, ovr] = line.split('|');
+          makePlayer(state, t, n, pos, +age, +ovr, fr, false);
+        }
+        fillSquad(state, t, td.level, fr);
       }
-      fillSquad(state, t, td.level, fr);
       assignNumbers(state, t);
       t.formation = KM.bestFormation(state, t);
       KM.autoLineup(state, t);

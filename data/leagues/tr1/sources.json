@@ -1,0 +1,12 @@
+{
+  "league": "tr1",
+  "season": "2026/27",
+  "note": "Kulüp kimliği -> İngilizce Wikipedia sayfa başlığı. Kadrolar bu sayfalardaki 'Current squad' bölümünden okunur.",
+  "seasonPage": "2026–27 Süper Lig",
+  "clubs": {
+    "gs": "Galatasaray S.K. (football)", "fb": "Fenerbahçe S.K. (football)", "bjk": "Beşiktaş J.K.", "ts": "Trabzonspor",
+    "bsk": "İstanbul Başakşehir F.K.", "sam": "Samsunspor", "goz": "Göztepe S.K.", "eyp": "Eyüpspor", "kas": "Kasımpaşa S.K.",
+    "kon": "Konyaspor", "aln": "Alanyaspor", "gfk": "Gaziantep F.K.", "gb": "Gençlerbirliği S.K.", "koc": "Kocaelispor",
+    "riz": "Çaykur Rizespor", "erz": "Erzurumspor F.K.", "amd": "Amed S.F.K.", "cor": "Çorum F.K."
+  }
+}
