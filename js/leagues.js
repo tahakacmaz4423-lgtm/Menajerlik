@@ -18,7 +18,7 @@
     const age = o.dob ? ageAt(o.dob, lg.ageRef) : o.ageEst;
     return {
       rid: o.id, n: o.name, full: o.fullName || null, dob: o.dob || null, ageEst: !o.dob, age,
-      nat: o.nat, h: o.h || null, w: o.w || null, foot: o.foot || null, num: o.num || 0,
+      nat: o.nat, h: o.h || null, foot: o.foot || null, num: o.num || 0,
       pos: o.pos, alt: o.alt ? o.alt.split(' ') : [], loan: !!o.loan, owner: o.owner || null, contract: o.contract || null,
       mv: o.mv == null ? null : o.mv, wageW: o.wage, ovr: o.ovr, pot: o.pot, cap: !!o.cap,
       at: o.attrs.split(',').map(Number),

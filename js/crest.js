@@ -21,6 +21,10 @@
     ant: ['round', 'chevron'], gfk: ['heater', 'quarters'], gb: ['pointed', 'sash'], koc: ['badge', 'stripes'],
     fkg: ['french', 'chevron'], riz: ['round', 'halves'],
     erz: ['heater', 'band'], amd: ['badge', 'halves'], cor: ['pointed', 'diag'],
+    ars: ['heater', 'band'], avl: ['pointed', 'sash'], bou: ['round', 'stripes'], bre: ['badge', 'stripes'], bha: ['heater', 'stripes'],
+    che: ['round', 'band'], cov: ['pointed', 'chevron'], cry: ['french', 'halves'], eve: ['badge', 'band'], ful: ['heater', 'band'],
+    hul: ['round', 'stripes'], ips: ['pointed', 'band'], lee: ['french', 'chevron'], liv: ['heater', 'chevron'], mci: ['round', 'sash'],
+    mun: ['badge', 'diag'], new: ['pointed', 'stripes'], nfo: ['round', 'chevron'], sun: ['heater', 'stripes'], tot: ['french', 'band'],
   };
   const PATTERNS = ['halves', 'stripes', 'band', 'diag', 'sash', 'quarters', 'chevron', 'hoops'];
 

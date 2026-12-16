@@ -52,7 +52,7 @@ def section(t, names):
 def templates(s, name):
     out, i = [], 0
     while True:
-        m = re.search(r'\{\{\s*' + name, s[i:], re.I)
+        m = re.search(r'\{\{\s*' + name + r'\s*\|', s[i:], re.I)
         if not m:
             return out
         st = i + m.start(); d = 0; j = st
@@ -97,12 +97,15 @@ def link_target(v):
 
 
 def parse_squad(t):
-    s = section(t, ['Current squad', 'First-team squad', 'First team squad', 'Squad'])
+    s = section(t, ['Current squad', 'First-team squad', 'First team squad', 'Squad', 'First team', 'Players'])
     if s is None:
         return None, []
+    end = re.search(r'\{\{\s*(?:fs|football squad) end', s, re.I)
+    if end:
+        s = s[:end.start()]  # yalnızca ilk kadro tablosu (altyapı / kiralık tabloları hariç)
     upd = re.search(r'\{\{updated\|([^}|]*)', s, re.I)
     ps = []
-    for tp in templates(s, 'fs player'):
+    for tp in templates(s, r'(?:fs|football squad) player'):
         f = fields(tp)
         nm = f.get('name', '')
         ps.append({
@@ -162,6 +165,17 @@ def parse_infobox(t):
     }
 
 
+def parse_club_infobox(t):
+    ib = templates(t, r'(?:Infobox football club|Football club infobox)')
+    if not ib:
+        return None
+    f = fields(ib[0])
+    fy = re.search(r'(1[89]\d\d|20[0-2]\d)', f.get('founded', ''))
+    return {'fullName': clean(f.get('fullname') or f.get('full_name') or '') or None,
+            'founded': int(fy.group(1)) if fy else None,
+            'ground': clean(f.get('ground') or f.get('stadium') or '') or None}
+
+
 def _int(v):
     m = re.match(r'\s*\(?\s*(\d+)', clean(v or ''))
     return int(m.group(1)) if m else None
@@ -182,7 +196,8 @@ def main():
             d = api({'action': 'parse', 'page': title, 'prop': 'wikitext|revid', 'redirects': 1, 'format': 'json', 'formatversion': 2},
                     offline, 'club:' + title, cache)
             upd, ps = parse_squad(d['parse']['wikitext'])
-            clubs[cid] = {'wiki': d['parse']['title'], 'revid': d['parse'].get('revid'), 'squadUpdated': upd, 'players': ps}
+            clubs[cid] = {'wiki': d['parse']['title'], 'revid': d['parse'].get('revid'), 'squadUpdated': upd,
+                          'clubInfo': parse_club_infobox(d['parse']['wikitext']), 'players': ps}
             print(f'{cid:4} {len(ps):3} oyuncu  (güncelleme: {upd})')
         titles = sorted({p['wiki'] for c in clubs.values() for p in c['players'] if p['wiki']})
         todo = [t for t in titles if 'page:' + t not in cache]

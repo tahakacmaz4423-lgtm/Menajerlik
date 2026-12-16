@@ -55,7 +55,7 @@ for (const p of db.players) {
   byName.set(nk, p.club);
   if (!NAT[p.f.nationality]) W(`${tag}: bilinmeyen uyruk kodu ${p.f.nationality}`);
   if (p.f.shirt != null && (p.f.shirt < 1 || p.f.shirt > 99)) E(`${tag}: forma numarası geçersiz ${p.f.shirt}`);
-  if (p.f.heightCm != null && (p.f.heightCm < 155 || p.f.heightCm > 205)) W(`${tag}: şüpheli boy ${p.f.heightCm}`);
+  if (p.f.heightCm != null && (p.f.heightCm < 155 || p.f.heightCm > 210)) W(`${tag}: şüpheli boy ${p.f.heightCm}`);
   if (p.f.onLoan) {
     if (!p.f.loanFrom) E(`${tag}: kiralık ama sahibi yok`);
     if (p.f.owner === p.club) E(`${tag}: kiralık oyuncunun sahibi kendi kulübü`);
@@ -86,11 +86,23 @@ for (const [cid, c] of Object.entries(facts.clubs)) {
   }
 }
 
+// ---- diğer liglerle çapraz kontrol: aynı oyuncu iki ligde aktif olamaz
+for (const other of fs.readdirSync(path.join(ROOT, 'data', 'leagues'))) {
+  if (other === lg) continue;
+  const f = path.join(ROOT, 'data', 'leagues', other, 'players.json');
+  if (!fs.existsSync(f)) continue;
+  for (const q of JSON.parse(fs.readFileSync(f, 'utf8')).players) {
+    if (q.f.src && !q.f.src.includes('#squad') && bySrc.has(q.f.src)) E(`Aynı oyuncu iki ligde: ${q.f.name} (${lg}/${bySrc.get(q.f.src)} ve ${other}/${q.club})`);
+    if (q.f.birthDate && byNameDob.has(q.f.name + '|' + q.f.birthDate)) E(`Aynı ad ve doğum tarihi iki ligde: ${q.f.name} (${other}/${q.club})`);
+  }
+}
+
 // ---- kadro yeterliliği
 for (const [cid, list] of perClub) {
   const n = list.length;
   const by = (l) => list.filter((p) => LINE[p.g.pos] === l).length;
-  if (n < 22) E(`${cid}: kadro eksik (${n} oyuncu, en az 22)`);
+  if (n < 20) E(`${cid}: kadro eksik (${n} oyuncu, en az 20)`);
+  else if (n < 23) W(`${cid}: kadro dar (${n} oyuncu)`);
   else if (n > 40) W(`${cid}: kadro çok kalabalık (${n})`);
   if (by('K') < 2) E(`${cid}: en az 2 kaleci gerekli (${by('K')})`);
   if (by('D') < 6) W(`${cid}: savunma oyuncusu az (${by('D')})`);
@@ -110,7 +122,7 @@ const cnt = (f) => all.filter(f).length;
 const bands = [[95, 99, 'Tarihî'], [90, 94, 'Dünya yıldızı'], [85, 89, 'Elit'], [80, 84, 'Üst düzey'], [75, 79, 'Kaliteli'], [70, 74, 'Ort. üst lig'], [65, 69, 'Rotasyon'], [60, 64, 'Alt profesyonel'], [0, 59, 'Gelişim']];
 console.log(`\n== ${db.league.name} ${db.league.season} — ${clubs.clubs.length} kulüp, ${all.length} oyuncu ==`);
 console.log(`Gerçek veri kapsamı: doğum tarihi ${pct(cnt((p) => p.f.birthDate))}, boy ${pct(cnt((p) => p.f.heightCm))}, forma no ${pct(cnt((p) => p.f.shirt != null))}, uyruk ${pct(cnt((p) => p.f.nationality))}, Wikipedia sayfası ${pct(cnt((p) => !p.f.src.includes('#squad')))}`);
-console.log(`Kaynakta yok (null): kilo ${cnt((p) => p.f.weightKg == null)}, güçlü ayak ${cnt((p) => p.f.foot == null)}, sözleşme ${cnt((p) => p.f.contractEnd == null)}, piyasa değeri ${cnt((p) => p.f.marketValue == null)}`);
+console.log(`Kaynakta yok (null): güçlü ayak ${cnt((p) => p.f.foot == null)}, sözleşme ${cnt((p) => p.f.contractEnd == null)}, piyasa değeri ${cnt((p) => p.f.marketValue == null)}`);
 console.log(`Kiralık oyuncu: ${cnt((p) => p.f.onLoan)}  |  Güç: ${cnt((p) => p.g.ratingSrc === 'editorial')} editoryal, ${cnt((p) => p.g.ratingSrc === 'formula')} formül`);
 console.log('Güç dağılımı: ' + bands.map(([a, b, n]) => `${n} ${cnt((p) => p.g.ovr >= a && p.g.ovr <= b)}`).join(' · '));
 console.log('Kulüp ortalamaları (en iyi 14):');

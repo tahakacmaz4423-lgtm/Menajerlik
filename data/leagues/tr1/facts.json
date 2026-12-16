@@ -7,6 +7,11 @@
    "wiki": "Galatasaray S.K. (football)",
    "revid": 1388086246,
    "squadUpdated": "4 September 2026",
+   "clubInfo": {
+    "fullName": "Galatasaray Spor Kulübü",
+    "founded": 1905,
+    "ground": "Rams Park"
+   },
    "players": [
     {
      "no": "1",
@@ -2284,6 +2289,11 @@
    "wiki": "Fenerbahçe S.K. (football)",
    "revid": 1390242477,
    "squadUpdated": "10 September 2026",
+   "clubInfo": {
+    "fullName": "Fenerbahçe Spor Kulübü (as an association)Fenerbahçe Futbol A.Ş. (as a company)",
+    "founded": 1907,
+    "ground": "Şükrü Saracoğlu Stadium"
+   },
    "players": [
     {
      "no": "3",
@@ -4534,6 +4544,11 @@
    "wiki": "Beşiktaş J.K.",
    "revid": 1388150833,
    "squadUpdated": "4 September 2026",
+   "clubInfo": {
+    "fullName": "Beşiktaş Jimnastik Kulübü",
+    "founded": 1903,
+    "ground": "Beşiktaş Stadıum, Beşiktaş, Istanbul"
+   },
    "players": [
     {
      "no": "1",
@@ -6760,6 +6775,11 @@
    "wiki": "Trabzonspor",
    "revid": 1389244035,
    "squadUpdated": "4 September 2026",
+   "clubInfo": {
+    "fullName": "Trabzonspor Kulübü",
+    "founded": 1967,
+    "ground": "Papara Park"
+   },
    "players": [
     {
      "no": "1",
@@ -9115,6 +9135,11 @@
    "wiki": "İstanbul Başakşehir F.K.",
    "revid": 1388954579,
    "squadUpdated": "3 September 2026",
+   "clubInfo": {
+    "fullName": "İstanbul Başakşehir Futbol Kulübü",
+    "founded": 1990,
+    "ground": "Başakşehir Fatih Terim Stadium"
+   },
    "players": [
     {
      "no": "1",
@@ -11464,6 +11489,11 @@
    "wiki": "Samsunspor",
    "revid": 1390752000,
    "squadUpdated": "16 September 2026",
+   "clubInfo": {
+    "fullName": "Samsunspor Futbol Kulübü A.Ş.",
+    "founded": 1965,
+    "ground": "19 Mayıs Stadium"
+   },
    "players": [
     {
      "no": "1",
@@ -13044,6 +13074,11 @@
    "wiki": "Göztepe S.K.",
    "revid": 1387990499,
    "squadUpdated": "4 September 2026",
+   "clubInfo": {
+    "fullName": "Göztepe Spor Kulübü",
+    "founded": 1925,
+    "ground": "Gürsel Aksel Stadium"
+   },
    "players": [
     {
      "no": "1",
@@ -14783,6 +14818,11 @@
    "wiki": "Eyüpspor",
    "revid": 1387990513,
    "squadUpdated": "27 August 2026",
+   "clubInfo": {
+    "fullName": "Eyüpspor Kulübü",
+    "founded": 1919,
+    "ground": "Esenyurt Necmi Kadıoğlu Stadium"
+   },
    "players": [
     {
      "no": "1",
@@ -16574,6 +16614,11 @@
    "wiki": "Kasımpaşa S.K.",
    "revid": 1390121387,
    "squadUpdated": "4 October 2026",
+   "clubInfo": {
+    "fullName": "Kasımpaşa Sportif Faaliyetler A.Ş.",
+    "founded": 1921,
+    "ground": "Recep Tayyip Erdoğan Stadium"
+   },
    "players": [
     {
      "no": "1",
@@ -18636,6 +18681,11 @@
    "wiki": "Konyaspor",
    "revid": 1387970803,
    "squadUpdated": "2 September 2026",
+   "clubInfo": {
+    "fullName": "Konyaspor Kulübü",
+    "founded": 1922,
+    "ground": "Konya Municipality Stadium"
+   },
    "players": [
     {
      "no": "1",
@@ -20539,6 +20589,11 @@
    "wiki": "Alanyaspor",
    "revid": 1388020294,
    "squadUpdated": "4 September 2026",
+   "clubInfo": {
+    "fullName": "Alanyaspor Kulübü",
+    "founded": 1948,
+    "ground": "Alanya Oba Stadium"
+   },
    "players": [
     {
      "no": "1",
@@ -22105,6 +22160,11 @@
    "wiki": "Gaziantep F.K.",
    "revid": 1388014687,
    "squadUpdated": "4 September 2026",
+   "clubInfo": {
+    "fullName": "Gaziantep Futbol Kulübü A.Ş.",
+    "founded": 1988,
+    "ground": "Gaziantep Stadium"
+   },
    "players": [
     {
      "no": "2",
@@ -24094,6 +24154,11 @@
    "wiki": "Gençlerbirliği S.K.",
    "revid": 1390428585,
    "squadUpdated": "21 September 2026",
+   "clubInfo": {
+    "fullName": "Gençlerbirliği Spor Kulübü",
+    "founded": 1923,
+    "ground": "Eryaman Stadium"
+   },
    "players": [
     {
      "no": "2",
@@ -26220,6 +26285,11 @@
    "wiki": "Kocaelispor",
    "revid": 1387971967,
    "squadUpdated": "4 September 2026",
+   "clubInfo": {
+    "fullName": "Kocaelispor Kulübü",
+    "founded": 1966,
+    "ground": "Kocaeli Stadium"
+   },
    "players": [
     {
      "no": "1",
@@ -28206,6 +28276,11 @@
    "wiki": "Çaykur Rizespor",
    "revid": 1390592808,
    "squadUpdated": "4 September 2026",
+   "clubInfo": {
+    "fullName": "Çaykur Rize Spor Kulübü",
+    "founded": 1953,
+    "ground": "Rize City Stadium"
+   },
    "players": [
     {
      "no": "2",
@@ -30061,6 +30136,11 @@
    "wiki": "Erzurumspor F.K.",
    "revid": 1388122932,
    "squadUpdated": "4 September 2026",
+   "clubInfo": {
+    "fullName": "Erzurumspor Futbol Kulübü",
+    "founded": 1972,
+    "ground": "Kazım Karabekir Stadium,Erzurum"
+   },
    "players": [
     {
      "no": "1",
@@ -31631,6 +31711,11 @@
    "wiki": "Amed S.F.K.",
    "revid": 1390719231,
    "squadUpdated": "27 August 2026",
+   "clubInfo": {
+    "fullName": "Amed Sportif Faaliyetler Kulübü",
+    "founded": 1972,
+    "ground": "Diyarbakır Stadium"
+   },
    "players": [
     {
      "no": "3",
@@ -33504,6 +33589,11 @@
    "wiki": "Çorum F.K.",
    "revid": 1390883827,
    "squadUpdated": "4 September 2026",
+   "clubInfo": {
+    "fullName": "Çorum Futbol Kulübü A.Ş.",
+    "founded": 1997,
+    "ground": "Çorum City Stadium"
+   },
    "players": [
     {
      "no": "1",

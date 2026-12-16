@@ -131,24 +131,26 @@
   function stopDemo() { if (demo) { cancelAnimationFrame(demo.raf); demo = null; } }
 
   // ---------- takım seçimi ----------
-  const pick = { tmp: null, rank: null, q: '', sort: 'power', mname: '' };
+  const pick = { tmp: null, rank: null, q: '', sort: 'power', mname: '', lg: null, cache: {} };
+  const pickLeague = () => KM.DATA.leagues.find((l) => l.id === pick.lg) || KM.DATA.leagues[0];
   const DIFF = (r) => (r <= 3 ? ['d1', 'Kolay'] : r <= 6 ? ['d2', 'Orta'] : r <= 12 ? ['d3', 'Zor'] : ['d4', 'Çok zor']);
   function pickData() {
-    if (!pick.tmp) {
-      const tmp = KM.newGame('gs', 'x');
+    const lg = pickLeague();
+    if (!pick.cache[lg.id]) {
+      const tmp = KM.newGame(lg.teams[0].id, 'x', lg.id);
       const rt = {};
       tmp.order.forEach((id) => (rt[id] = KM.teamRating(tmp, tmp.teams[id])));
       const ranked = tmp.order.slice().sort((x, y) => rt[y] - rt[x]);
-      pick.tmp = tmp; pick.rt = rt;
-      pick.rank = Object.fromEntries(ranked.map((id, i) => [id, i + 1]));
+      pick.cache[lg.id] = { tmp, rt, rank: Object.fromEntries(ranked.map((id, i) => [id, i + 1])) };
     }
+    Object.assign(pick, pick.cache[lg.id]);
     return pick;
   }
 
   function pickTeam() {
     stopDemo();
     document.documentElement.style.removeProperty('--club');
-    const P = pickData(), tmp = P.tmp, lg = KM.DATA.leagues[0];
+    const P = pickData(), tmp = P.tmp, lg = pickLeague();
     const list = tmp.order.map((id) => tmp.teams[id]);
     if (P.sort === 'power') list.sort((x, y) => P.rank[x.id] - P.rank[y.id]);
     else if (P.sort === 'budget') list.sort((x, y) => y.budget - x.budget || P.rank[x.id] - P.rank[y.id]);
@@ -158,6 +160,7 @@
       <header class="pickhead">
         <div class="bar1"><button class="iconbtn" data-act="title" aria-label="Geri">${ic('back')}</button><h2 class="grow">Kulübünü seç</h2></div>
         <div class="league"><span class="lg">${ic('trophy')}</span><div><b>${esc(lg.name)}</b><small>${esc(lg.country)} · ${KM.START_SEASON}/${String(KM.START_SEASON + 1).slice(2)} sezonu · ${list.length} kulüp</small></div></div>
+        ${KM.DATA.leagues.length > 1 ? `<div class="seg lgseg" role="group" aria-label="Lig">${KM.DATA.leagues.map((l) => `<button class="${l.id === lg.id ? 'on' : ''}" data-act="plg" data-k="${l.id}">${esc(l.name)}</button>`).join('')}</div>` : ''}
         <label class="searchbox">${ic('search')}<input id="tsearch" type="search" placeholder="Kulüp ara" value="${esc(P.q)}" autocomplete="off" aria-label="Kulüp ara"></label>
         <div class="sortrow"><span class="lbl" id="tcount">${list.length} kulüp</span><div class="seg" role="group" aria-label="Sıralama">${sortBtn('power', 'Güç')}${sortBtn('budget', 'Bütçe')}${sortBtn('name', 'A–Z')}</div></div>
       </header>
@@ -182,7 +185,7 @@
   }
 
   function teamInfo(id) {
-    const P = pickData(), tmp = P.tmp, t = tmp.teams[id], lg = KM.DATA.leagues[0];
+    const P = pickData(), tmp = P.tmp, t = tmp.teams[id], lg = pickLeague();
     const rk = P.rank[id], [dc, dl] = DIFF(rk), r = P.rt[id];
     const sq = KM.squad(tmp, t);
     const value = sq.reduce((x, p) => x + KM.value(p), 0);
@@ -506,7 +509,7 @@
         <div class="seg" style="margin:6px 0 12px">${[1, 2, 4].map((v) => `<button class="${S.settings.speed === v ? 'on' : ''}" data-act="setspeed" data-v="${v}">${v}x</button>`).join('')}</div>
         <label class="row" style="font-size:15px"><input type="checkbox" id="autosub" ${S.settings.autoSub ? 'checked' : ''} style="width:22px;height:22px"> Yorulan oyuncuları otomatik değiştir</label></div>
       <div class="card"><h3>Geçmiş sezonlar</h3>${hist.length ? `<table><thead><tr><th class="l">Sezon</th><th>Sıra</th><th class="l">Şampiyon</th><th>Hedef</th></tr></thead><tbody>${hist.map((h) => `<tr><td class="l">${h.season}/${String(h.season + 1).slice(2)}</td><td>${h.userPos}.</td><td class="l">${esc(team(h.champion).name)}</td><td>${h.met ? '<span style="color:var(--win)">Başarılı</span>' : '<span style="color:var(--loss)">Olmadı</span>'}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">İlk sezonun devam ediyor.</div>'}</div>
-      <div class="card"><h3>Oyun hakkında</h3><p class="hint" style="margin-top:0">${S.data ? `Kadrolar 2026/27 sezonu Wikipedia kadro listelerinden alınmıştır (veri tarihi: ${esc((KM.DATA.leagues[0] || {}).dataDate || '')}). Doğum tarihi, uyruk, boy ve forma numarası kaynaktan gelir; güç, potansiyel, özellikler, değer ve maaş oyun için yapılmış tahminlerdir.` : 'Bu kariyer eski veri sürümüyle başlatıldı (2025-26 kadroları, kurgusal tamamlayıcı oyuncular). Yeni kadroları kullanmak için yeni kariyer başlat.'} Kulüp logoları yerine özgün armalar kullanılır.</p>
+      <div class="card"><h3>Oyun hakkında</h3><p class="hint" style="margin-top:0">${S.data ? `Kadrolar 2026/27 sezonu Wikipedia kadro listelerinden alınmıştır (${esc(S.leagueName)}, veri tarihi: ${esc((KM.DATA.leagues.find((l) => l.id === S.league) || {}).dataDate || '')}). Doğum tarihi, uyruk, boy ve forma numarası kaynaktan gelir; güç, potansiyel, özellikler, değer ve maaş oyun için yapılmış tahminlerdir.` : 'Bu kariyer eski veri sürümüyle başlatıldı (2025-26 kadroları, kurgusal tamamlayıcı oyuncular). Yeni kadroları kullanmak için yeni kariyer başlat.'} Kulüp logoları yerine özgün armalar kullanılır.</p>
         <p class="hint">İlerlemen bu cihazın tarayıcısına otomatik kaydedilir.</p>
         <div class="acts two"><button class="btn" data-act="title">Ana ekran</button><button class="btn danger" data-act="reset">Yeni kariyer</button></div></div>`;
   }
@@ -709,6 +712,7 @@
     new: () => pickTeam(),
     continue: () => { S = KM.load(); if (!S) return title(); tab = 'home'; hub(); },
     psort: (d) => { pick.sort = d.k; pickTeam(); },
+    plg: (d) => { pick.lg = d.k; pick.q = ''; pickTeam(); window.scrollTo(0, 0); },
     teaminfo: (d) => teamInfo(d.id),
     golig: (d) => { tab = 'league'; sub.league = d.k; fxWeek = null; hub(); window.scrollTo(0, 0); },
     news: () => {
@@ -721,8 +725,9 @@
     choose: (d) => {
       const name = (document.getElementById('mname').value || '').trim() || 'Hoca';
       closeModal();
-      pick.tmp = null;
-      S = KM.newGame(d.id, name);
+      const lgId = pickLeague().id;
+      pick.tmp = null; pick.cache = {};
+      S = KM.newGame(d.id, name, lgId);
       save();
       tab = 'home';
       hub();

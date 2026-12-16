@@ -85,7 +85,7 @@
     const p = {
       id, n: d.n, pos: d.pos, age: d.age, ovr: d.ovr, pot: d.pot, seed: KM.hash(d.rid), tm: t.id, cond: 100, num: d.num || 0, gen: false,
       s: { app: 0, g: 0, a: 0, rt: 0 },
-      rid: d.rid, full: d.full, dob: d.dob, ageEst: d.ageEst, nat: d.nat, h: d.h, w: d.w, foot: d.foot, alt: d.alt,
+      rid: d.rid, full: d.full, dob: d.dob, ageEst: d.ageEst, nat: d.nat, h: d.h, foot: d.foot, alt: d.alt,
       loan: d.loan, owner: d.owner, contract: d.contract, mv: d.mv, wageW: d.wageW, cap: d.cap, at: d.at,
     };
     state.players[id] = p;
@@ -133,10 +133,10 @@
   }
   KM.assignNumbers = assignNumbers;
 
-  KM.newGame = function (teamId, manager) {
+  KM.newGame = function (teamId, manager, leagueId) {
     const seed = (Date.now() ^ (Math.random() * 1e9)) >>> 0;
     const r = KM.rng(seed);
-    const lg = KM.DATA.leagues[0];
+    const lg = KM.DATA.leagues.find((l) => l.id === leagueId) || KM.DATA.leagues[0];
     const state = {
       v: 1, data: lg.real ? lg.id + '@' + lg.dataDate : null, seed, manager: manager || 'Menajer', user: teamId, league: lg.id, leagueName: lg.name,
       season: KM.START_SEASON, week: 0, nextId: 1, teams: {}, order: [], players: {}, fixtures: [],
@@ -299,10 +299,10 @@
     if (r <= 3) return { type: 'top', pos: 3 };
     if (r <= 5) return { type: 'euro', pos: 5 };
     if (r <= 10) return { type: 'mid', pos: 10 };
-    return { type: 'safe', pos: 15 };
+    return { type: 'safe', pos: state.order.length - 3 };
   };
   KM.objectiveText = (o) =>
-    ({ champ: 'şampiyonluk', top: 'ilk 3', euro: 'ilk 5 (Avrupa kupaları)', mid: 'ilk 10', safe: 'ligde kalmak (15. sıra veya üstü)' }[o.type]);
+    ({ champ: 'şampiyonluk', top: 'ilk 3', euro: 'ilk 5 (Avrupa kupaları)', mid: 'ilk 10', safe: `ligde kalmak (${o.pos}. sıra veya üstü)` }[o.type]);
 
   KM.addNews = function (state, title, body, extra) {
     state.news.unshift({ id: 'n' + Date.now() + Math.random().toString(36).slice(2, 6), wk: state.week + 1, season: state.season, title, body, read: false, ...(extra || {}) });

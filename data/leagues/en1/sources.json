@@ -1,0 +1,12 @@
+{
+  "league": "en1",
+  "season": "2026/27",
+  "note": "Kulüp kimliği -> İngilizce Wikipedia sayfa başlığı. Kadrolar bu sayfalardaki 'Current squad' / 'First-team squad' bölümünden okunur.",
+  "seasonPage": "2026–27 Premier League",
+  "clubs": {
+    "ars": "Arsenal F.C.", "avl": "Aston Villa F.C.", "bou": "AFC Bournemouth", "bre": "Brentford F.C.", "bha": "Brighton & Hove Albion F.C.",
+    "che": "Chelsea F.C.", "cov": "Coventry City F.C.", "cry": "Crystal Palace F.C.", "eve": "Everton F.C.", "ful": "Fulham F.C.",
+    "hul": "Hull City A.F.C.", "ips": "Ipswich Town F.C.", "lee": "Leeds United F.C.", "liv": "Liverpool F.C.", "mci": "Manchester City F.C.",
+    "mun": "Manchester United F.C.", "new": "Newcastle United F.C.", "nfo": "Nottingham Forest F.C.", "sun": "Sunderland A.F.C.", "tot": "Tottenham Hotspur F.C."
+  }
+}

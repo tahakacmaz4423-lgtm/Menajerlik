@@ -149,6 +149,8 @@ svg { flex: none; }
 .league .lg { width: 36px; height: 36px; border-radius: 8px; background: var(--s2); border: 1px solid var(--line); display: grid; place-items: center; color: var(--acc-2); }
 .league b { display: block; font: 700 15px var(--head); }
 .league small { color: var(--mute); font-size: 12px; }
+.lgseg { margin: 0 0 10px; }
+.lgseg button { min-height: 40px; }
 .searchbox { position: relative; }
 .searchbox svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--dim); pointer-events: none; }
 .searchbox input { width: 100%; min-height: 44px; border-radius: var(--r); border: 1px solid var(--line); background: var(--s1); padding: 0 12px 0 38px; font-size: 16px; }

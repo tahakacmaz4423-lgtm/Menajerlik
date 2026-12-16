@@ -1,0 +1,607 @@
+{
+  "league": {
+    "id": "en1",
+    "name": "Premier League",
+    "country": "İngiltere",
+    "season": "2026/27",
+    "tier": 1,
+    "clubs": 20,
+    "relegation": 3,
+    "dataDate": "2026-12-12",
+    "changes": {
+      "relegated": [
+        "West Ham United",
+        "Burnley",
+        "Wolverhampton Wanderers"
+      ],
+      "promoted": [
+        "Coventry City",
+        "Ipswich Town",
+        "Hull City"
+      ]
+    },
+    "sources": {
+      "facts": "en.wikipedia.org — '2026–27 Premier League' ve kulüp sayfaları"
+    }
+  },
+  "_fields": {
+    "facts": "name, fullName, founded, city, stadium, capacity: Wikipedia (2026–27 Premier League sayfası ve kulüp bilgi kutuları)",
+    "colors/rivals": "kulüp renkleri ve bilinen derbiler (genel bilgi, oyun görseli için)",
+    "game": "OYUN TAHMİNİ — itibar, bütçeler (milyon €; maaş bütçesi yıllık), finans, altyapı, tesis, taraftar ve yönetim beklentisi gerçek veri değildir"
+  },
+  "clubs": [
+    {
+      "id": "ars",
+      "name": "Arsenal",
+      "short": "ARS",
+      "fullName": "The Arsenal Football Club",
+      "founded": 1886,
+      "city": "Londra (Holloway)",
+      "stadium": "Emirates Stadium",
+      "capacity": 60704,
+      "colors": [
+        "#ef0107",
+        "#ffffff"
+      ],
+      "rivals": [
+        "tot",
+        "che"
+      ],
+      "game": {
+        "rep": 95,
+        "transferBudget": 120,
+        "wageBudget": 280,
+        "finance": 4,
+        "academy": 17,
+        "facilities": 19,
+        "fans": 19,
+        "expectation": "champ"
+      },
+      "aliases": [
+        "Arsenal"
+      ]
+    },
+    {
+      "id": "avl",
+      "name": "Aston Villa",
+      "short": "AVL",
+      "fullName": "Aston Villa Football Club",
+      "founded": 1874,
+      "city": "Birmingham",
+      "stadium": "Villa Park",
+      "capacity": 36887,
+      "colors": [
+        "#670e36",
+        "#95bfe5"
+      ],
+      "rivals": [],
+      "game": {
+        "rep": 85,
+        "transferBudget": 70,
+        "wageBudget": 190,
+        "finance": 3,
+        "academy": 14,
+        "facilities": 16,
+        "fans": 15,
+        "expectation": "euro"
+      },
+      "aliases": [
+        "Aston Villa"
+      ]
+    },
+    {
+      "id": "bou",
+      "name": "Bournemouth",
+      "short": "BOU",
+      "fullName": "AFC Bournemouth",
+      "founded": 1899,
+      "city": "Bournemouth",
+      "stadium": "Dean Court",
+      "capacity": 12357,
+      "colors": [
+        "#da291c",
+        "#111111"
+      ],
+      "rivals": [],
+      "game": {
+        "rep": 74,
+        "transferBudget": 40,
+        "wageBudget": 110,
+        "finance": 3,
+        "academy": 11,
+        "facilities": 13,
+        "fans": 9,
+        "expectation": "mid"
+      },
+      "aliases": [
+        "AFC Bournemouth"
+      ]
+    },
+    {
+      "id": "bre",
+      "name": "Brentford",
+      "short": "BRE",
+      "fullName": "Brentford Football Club",
+      "founded": 1889,
+      "city": "Londra (Brentford)",
+      "stadium": "Brentford Community Stadium",
+      "capacity": 17250,
+      "colors": [
+        "#e30613",
+        "#ffffff"
+      ],
+      "rivals": [],
+      "game": {
+        "rep": 74,
+        "transferBudget": 40,
+        "wageBudget": 100,
+        "finance": 4,
+        "academy": 12,
+        "facilities": 14,
+        "fans": 9,
+        "expectation": "mid"
+      }
+    },
+    {
+      "id": "bha",
+      "name": "Brighton & Hove Albion",
+      "short": "BHA",
+      "fullName": "Brighton & Hove Albion Football Club",
+      "founded": 1901,
+      "city": "Falmer",
+      "stadium": "Falmer Stadium",
+      "capacity": 32176,
+      "colors": [
+        "#0057b8",
+        "#ffffff"
+      ],
+      "rivals": [
+        "cry"
+      ],
+      "game": {
+        "rep": 80,
+        "transferBudget": 50,
+        "wageBudget": 140,
+        "finance": 4,
+        "academy": 16,
+        "facilities": 17,
+        "fans": 12,
+        "expectation": "mid"
+      },
+      "aliases": [
+        "Brighton",
+        "Brighton and Hove Albion"
+      ]
+    },
+    {
+      "id": "che",
+      "name": "Chelsea",
+      "short": "CHE",
+      "fullName": "Chelsea Football Club",
+      "founded": 1905,
+      "city": "Londra (Fulham)",
+      "stadium": "Stamford Bridge",
+      "capacity": 40044,
+      "colors": [
+        "#034694",
+        "#ffffff"
+      ],
+      "rivals": [
+        "tot",
+        "ars"
+      ],
+      "game": {
+        "rep": 93,
+        "transferBudget": 120,
+        "wageBudget": 290,
+        "finance": 3,
+        "academy": 19,
+        "facilities": 18,
+        "fans": 18,
+        "expectation": "top"
+      }
+    },
+    {
+      "id": "cov",
+      "name": "Coventry City",
+      "short": "COV",
+      "fullName": "Coventry City Football Club",
+      "founded": 1883,
+      "city": "Coventry",
+      "stadium": "Coventry Building Society Arena",
+      "capacity": 32609,
+      "colors": [
+        "#59cbe8",
+        "#ffffff"
+      ],
+      "rivals": [],
+      "game": {
+        "rep": 66,
+        "transferBudget": 25,
+        "wageBudget": 70,
+        "finance": 3,
+        "academy": 10,
+        "facilities": 12,
+        "fans": 11,
+        "expectation": "safe"
+      },
+      "aliases": [
+        "Coventry"
+      ]
+    },
+    {
+      "id": "cry",
+      "name": "Crystal Palace",
+      "short": "CRY",
+      "fullName": "Crystal Palace Football Club",
+      "founded": 1905,
+      "city": "Londra (Selhurst)",
+      "stadium": "Selhurst Park",
+      "capacity": 25194,
+      "colors": [
+        "#1b458f",
+        "#c4122e"
+      ],
+      "rivals": [
+        "bha"
+      ],
+      "game": {
+        "rep": 78,
+        "transferBudget": 45,
+        "wageBudget": 120,
+        "finance": 3,
+        "academy": 14,
+        "facilities": 14,
+        "fans": 11,
+        "expectation": "mid"
+      }
+    },
+    {
+      "id": "eve",
+      "name": "Everton",
+      "short": "EVE",
+      "fullName": "Everton Football Club",
+      "founded": 1878,
+      "city": "Liverpool (Vauxhall)",
+      "stadium": "Hill Dickinson Stadium",
+      "capacity": 52769,
+      "colors": [
+        "#003399",
+        "#ffffff"
+      ],
+      "rivals": [
+        "liv"
+      ],
+      "game": {
+        "rep": 80,
+        "transferBudget": 45,
+        "wageBudget": 130,
+        "finance": 3,
+        "academy": 14,
+        "facilities": 17,
+        "fans": 15,
+        "expectation": "mid"
+      }
+    },
+    {
+      "id": "ful",
+      "name": "Fulham",
+      "short": "FUL",
+      "fullName": "Fulham Football Club",
+      "founded": 1879,
+      "city": "Londra (Fulham)",
+      "stadium": "Craven Cottage",
+      "capacity": 28107,
+      "colors": [
+        "#ffffff",
+        "#111111"
+      ],
+      "rivals": [],
+      "game": {
+        "rep": 75,
+        "transferBudget": 35,
+        "wageBudget": 110,
+        "finance": 3,
+        "academy": 13,
+        "facilities": 14,
+        "fans": 10,
+        "expectation": "mid"
+      }
+    },
+    {
+      "id": "hul",
+      "name": "Hull City",
+      "short": "HUL",
+      "fullName": "Hull City Association Football Club",
+      "founded": 1904,
+      "city": "Kingston upon Hull",
+      "stadium": "MKM Stadium",
+      "capacity": 24983,
+      "colors": [
+        "#f5a12d",
+        "#111111"
+      ],
+      "rivals": [],
+      "game": {
+        "rep": 63,
+        "transferBudget": 20,
+        "wageBudget": 60,
+        "finance": 2,
+        "academy": 9,
+        "facilities": 11,
+        "fans": 10,
+        "expectation": "safe"
+      },
+      "aliases": [
+        "Hull"
+      ]
+    },
+    {
+      "id": "ips",
+      "name": "Ipswich Town",
+      "short": "IPS",
+      "fullName": "Ipswich Town Football Club",
+      "founded": 1878,
+      "city": "Ipswich",
+      "stadium": "Portman Road",
+      "capacity": 30056,
+      "colors": [
+        "#3a64a3",
+        "#ffffff"
+      ],
+      "rivals": [],
+      "game": {
+        "rep": 66,
+        "transferBudget": 30,
+        "wageBudget": 80,
+        "finance": 3,
+        "academy": 11,
+        "facilities": 12,
+        "fans": 11,
+        "expectation": "safe"
+      },
+      "aliases": [
+        "Ipswich"
+      ]
+    },
+    {
+      "id": "lee",
+      "name": "Leeds United",
+      "short": "LEE",
+      "fullName": "Leeds United Football Club",
+      "founded": 1919,
+      "city": "Leeds",
+      "stadium": "Elland Road",
+      "capacity": 37633,
+      "colors": [
+        "#ffffff",
+        "#1d428a"
+      ],
+      "rivals": [
+        "mun"
+      ],
+      "game": {
+        "rep": 75,
+        "transferBudget": 40,
+        "wageBudget": 110,
+        "finance": 3,
+        "academy": 12,
+        "facilities": 14,
+        "fans": 16,
+        "expectation": "safe"
+      },
+      "aliases": [
+        "Leeds"
+      ]
+    },
+    {
+      "id": "liv",
+      "name": "Liverpool",
+      "short": "LIV",
+      "fullName": "Liverpool Football Club",
+      "founded": 1892,
+      "city": "Liverpool (Anfield)",
+      "stadium": "Anfield",
+      "capacity": 61276,
+      "colors": [
+        "#c8102e",
+        "#f6eb61"
+      ],
+      "rivals": [
+        "eve",
+        "mun"
+      ],
+      "game": {
+        "rep": 97,
+        "transferBudget": 130,
+        "wageBudget": 300,
+        "finance": 4,
+        "academy": 16,
+        "facilities": 19,
+        "fans": 20,
+        "expectation": "champ"
+      }
+    },
+    {
+      "id": "mci",
+      "name": "Manchester City",
+      "short": "MCI",
+      "fullName": "Manchester City Football Club",
+      "founded": 1880,
+      "city": "Manchester",
+      "stadium": "City of Manchester Stadium",
+      "capacity": 61038,
+      "colors": [
+        "#6cabdd",
+        "#1c2c5b"
+      ],
+      "rivals": [
+        "mun"
+      ],
+      "game": {
+        "rep": 96,
+        "transferBudget": 150,
+        "wageBudget": 320,
+        "finance": 5,
+        "academy": 18,
+        "facilities": 20,
+        "fans": 17,
+        "expectation": "champ"
+      },
+      "aliases": [
+        "Man City"
+      ]
+    },
+    {
+      "id": "mun",
+      "name": "Manchester United",
+      "short": "MUN",
+      "fullName": "Manchester United Football Club",
+      "founded": 1878,
+      "city": "Manchester (Trafford)",
+      "stadium": "Old Trafford",
+      "capacity": 74158,
+      "colors": [
+        "#da291c",
+        "#fbe122"
+      ],
+      "rivals": [
+        "mci",
+        "liv",
+        "lee"
+      ],
+      "game": {
+        "rep": 92,
+        "transferBudget": 110,
+        "wageBudget": 300,
+        "finance": 3,
+        "academy": 17,
+        "facilities": 18,
+        "fans": 20,
+        "expectation": "top"
+      },
+      "aliases": [
+        "Man United",
+        "Man Utd"
+      ]
+    },
+    {
+      "id": "new",
+      "name": "Newcastle United",
+      "short": "NEW",
+      "fullName": "Newcastle United Football Club",
+      "founded": 1881,
+      "city": "Newcastle upon Tyne",
+      "stadium": "St James' Park",
+      "capacity": 52729,
+      "colors": [
+        "#241f20",
+        "#ffffff"
+      ],
+      "rivals": [
+        "sun"
+      ],
+      "game": {
+        "rep": 87,
+        "transferBudget": 90,
+        "wageBudget": 200,
+        "finance": 4,
+        "academy": 13,
+        "facilities": 16,
+        "fans": 18,
+        "expectation": "euro"
+      },
+      "aliases": [
+        "Newcastle"
+      ]
+    },
+    {
+      "id": "nfo",
+      "name": "Nottingham Forest",
+      "short": "NFO",
+      "fullName": "Nottingham Forest Football Club",
+      "founded": 1865,
+      "city": "West Bridgford",
+      "stadium": "City Ground",
+      "capacity": 31212,
+      "colors": [
+        "#dd0000",
+        "#ffffff"
+      ],
+      "rivals": [],
+      "game": {
+        "rep": 77,
+        "transferBudget": 50,
+        "wageBudget": 120,
+        "finance": 3,
+        "academy": 12,
+        "facilities": 13,
+        "fans": 13,
+        "expectation": "mid"
+      },
+      "aliases": [
+        "Nottingham Forest",
+        "Forest"
+      ]
+    },
+    {
+      "id": "sun",
+      "name": "Sunderland",
+      "short": "SUN",
+      "fullName": "Sunderland Association Football Club",
+      "founded": 1879,
+      "city": "Sunderland",
+      "stadium": "Stadium of Light",
+      "capacity": 48095,
+      "colors": [
+        "#eb172b",
+        "#ffffff"
+      ],
+      "rivals": [
+        "new"
+      ],
+      "game": {
+        "rep": 72,
+        "transferBudget": 40,
+        "wageBudget": 100,
+        "finance": 3,
+        "academy": 12,
+        "facilities": 14,
+        "fans": 15,
+        "expectation": "safe"
+      }
+    },
+    {
+      "id": "tot",
+      "name": "Tottenham Hotspur",
+      "short": "TOT",
+      "fullName": "Tottenham Hotspur Football Club",
+      "founded": 1882,
+      "city": "Londra (Tottenham)",
+      "stadium": "Tottenham Hotspur Stadium",
+      "capacity": 62850,
+      "colors": [
+        "#ffffff",
+        "#132257"
+      ],
+      "rivals": [
+        "ars",
+        "che"
+      ],
+      "game": {
+        "rep": 89,
+        "transferBudget": 90,
+        "wageBudget": 230,
+        "finance": 4,
+        "academy": 15,
+        "facilities": 19,
+        "fans": 17,
+        "expectation": "euro"
+      },
+      "aliases": [
+        "Tottenham",
+        "Spurs"
+      ]
+    }
+  ]
+}

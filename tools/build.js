@@ -104,13 +104,41 @@ function estimateOvr(clubLevel, age, hasArticle, caps, pos) {
 }
 
 // ---------- derleme ----------
-const clubIndex = new Map(clubsDb.clubs.map((c) => [c.id, c]));
-const nameToClub = new Map();
-for (const c of clubsDb.clubs) for (const n of [c.name, c.fullName, c.short]) nameToClub.set(slug(n), c.id);
-const WIKI_CLUB = { 'galatasaray': 'gs', 'fenerbahce': 'fb', 'besiktas': 'bjk', 'trabzonspor': 'ts', 'istanbul-basaksehir': 'bsk', 'basaksehir': 'bsk',
-  'samsunspor': 'sam', 'goztepe': 'goz', 'eyupspor': 'eyp', 'kasimpasa': 'kas', 'konyaspor': 'kon', 'alanyaspor': 'aln', 'gaziantep': 'gfk',
-  'genclerbirligi': 'gb', 'kocaelispor': 'koc', 'caykur-rizespor': 'riz', 'rizespor': 'riz', 'erzurumspor': 'erz', 'amed': 'amd', 'amedspor': 'amd', 'corum': 'cor' };
-const clubIdOf = (name) => (name ? WIKI_CLUB[slug(name).replace(/-(s-k|f-k|j-k|football)$/g, '')] || nameToClub.get(slug(name)) || null : null);
+// clubs.json içinde boş bırakılan gerçek kulüp alanlarını Wikipedia bilgi kutusundan doldur (kalıcı)
+let clubsChanged = false;
+for (const c of clubsDb.clubs) {
+  const ci = facts.clubs[c.id] && facts.clubs[c.id].clubInfo;
+  if (!ci) continue;
+  if (c.fullName == null && ci.fullName) { c.fullName = ci.fullName; clubsChanged = true; }
+  if (c.founded == null && ci.founded) { c.founded = ci.founded; clubsChanged = true; }
+}
+if (clubsDb.league.dataDate == null) {
+  const M = { January: 1, February: 2, March: 3, April: 4, May: 5, June: 6, July: 7, August: 8, September: 9, October: 10, November: 11, December: 12 };
+  const ds = Object.values(facts.clubs).map((c) => /^(\d{1,2}) (\w+) (\d{4})$/.exec(c.squadUpdated || '')).filter(Boolean)
+    .map((m) => `${m[3]}-${String(M[m[2]]).padStart(2, '0')}-${m[1].padStart(2, '0')}`).sort();
+  if (ds.length) { clubsDb.league.dataDate = ds[ds.length - 1]; clubsChanged = true; }
+}
+if (clubsChanged) fs.writeFileSync(path.join(dir, 'clubs.json'), JSON.stringify(clubsDb, null, 2) + '\n');
+
+// Kulüp adı -> kimlik (tüm liglerin clubs.json dosyalarından; kiralık sahibini başka ligde de bulabilmek için)
+const normClub = (n) => { let k = slug(n).replace(/^(afc|fc|sk|ac)-/, ''); for (let i = 0; i < 3; i++) k = k.replace(/-(f-c|a-f-c|s-k|f-k|j-k|s-f-k|football|afc|fc|sk|cf)$/, ''); return k; };
+const clubAlias = new Map();
+for (const other of fs.readdirSync(path.join(ROOT, 'data', 'leagues'))) {
+  const f = path.join(ROOT, 'data', 'leagues', other, 'clubs.json');
+  if (!fs.existsSync(f)) continue;
+  const odb = other === lg ? clubsDb : JSON.parse(fs.readFileSync(f, 'utf8'));
+  const sp = path.join(ROOT, 'data', 'leagues', other, 'sources.json');
+  const wiki = fs.existsSync(sp) ? JSON.parse(fs.readFileSync(sp, 'utf8')).clubs : {};
+  for (const c of odb.clubs) {
+    const ref = other === lg ? c.id : other + ':' + c.id;
+    for (const n of [c.name, c.fullName, c.short, wiki[c.id], ...(c.aliases || [])]) if (n) {
+      const k = normClub(n);
+      if (other === lg || !clubAlias.has(k)) clubAlias.set(k, ref);
+    }
+  }
+}
+const clubIdOf = (name) => (name ? clubAlias.get(normClub(name)) || null : null);
+const ID_PREFIX = clubsDb.league.idPrefix || lg.replace(/\d+$/, '');
 
 const players = [];
 const usedIds = new Set();
@@ -145,7 +173,7 @@ for (const c of clubsDb.clubs) {
     const caps = seniorCaps(info);
     const ovr = r ? r.ovr : estimateOvr(level, age, !!p.wikiTitle, caps, pos);
     if (r) stats.rated++; else stats.estimated++;
-    let id = 'tr-' + slug(name) + (dob ? '-' + dob.slice(0, 4) : '-' + c.id);
+    let id = ID_PREFIX + '-' + slug(name) + (dob ? '-' + dob.slice(0, 4) : '-' + c.id);
     while (usedIds.has(id)) id += 'x';
     usedIds.add(id);
     const seed = A.hash(id);
@@ -158,7 +186,7 @@ for (const c of clubsDb.clubs) {
       f: { // GERÇEK BİLGİLER (kaynak: Wikipedia). Bilinmeyen alanlar null.
         name, fullName: info.fullName && info.fullName !== name ? info.fullName : null,
         birthDate: dob, nationality: nat, nationalityName: NAT[nat] || null,
-        heightCm: info.heightCm || null, weightKg: null, foot: null,
+        heightCm: info.heightCm || null, foot: null,
         shirt: p.no ? +p.no : (info.clubNumber && !squadNums.has(info.clubNumber) ? info.clubNumber : null),
         posText: info.positionText || null, squadGroup: p.grp,
         club: c.id, owner: loanFrom ? (clubIdOf(loanFrom) || loanFrom) : c.id, onLoan: !!loanFrom, loanFrom,
@@ -189,7 +217,7 @@ const out = {
 fs.writeFileSync(path.join(dir, 'players.json'), JSON.stringify(out, null, 1) + '\n');
 
 // Oyunun yüklediği paket: oyuncu satırı dizi olarak (boyut için)
-const P_FIELDS = ['id', 'name', 'fullName', 'dob', 'nat', 'h', 'w', 'foot', 'num', 'pos', 'alt', 'loan', 'owner', 'contract', 'mv', 'value', 'wage', 'ovr', 'pot', 'ageEst', 'cap', 'attrs'];
+const P_FIELDS = ['id', 'name', 'fullName', 'dob', 'nat', 'h', 'foot', 'num', 'pos', 'alt', 'loan', 'owner', 'contract', 'mv', 'value', 'wage', 'ovr', 'pot', 'ageEst', 'cap', 'attrs'];
 const bundle = {
   id: clubsDb.league.id, name: clubsDb.league.name, country: clubsDb.league.country, season: clubsDb.league.season,
   dataDate: clubsDb.league.dataDate, ageRef: REF, attrKeys: A.KEYS, pFields: P_FIELDS,
@@ -197,7 +225,7 @@ const bundle = {
     id: c.id, name: c.name, short: c.short, full: c.fullName, founded: c.founded, city: c.city, stadium: c.stadium, capacity: c.capacity,
     c1: c.colors[0], c2: c.colors[1], rivals: c.rivals, ...c.game,
     players: players.filter((p) => p.club === c.id).map((p) => [
-      p.id, p.f.name, p.f.fullName, p.f.birthDate, p.f.nationality, p.f.heightCm, p.f.weightKg, p.f.foot, p.f.shirt,
+      p.id, p.f.name, p.f.fullName, p.f.birthDate, p.f.nationality, p.f.heightCm, p.f.foot, p.f.shirt,
       p.g.pos, p.g.alt.join(' '), p.f.onLoan ? 1 : 0, p.f.owner === c.id ? null : p.f.owner, p.f.contractEnd, p.f.marketValue,
       p.g.value, p.g.wageWeekly, p.g.ovr, p.g.pot, p.g.ageEst, p.f.captain ? 1 : 0, A.KEYS.map((k) => p.g.attrs[k]).join(','),
     ]),

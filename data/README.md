@@ -38,7 +38,7 @@ node tools/validate.js tr1              # doğrula (hata varsa çıkış kodu 1)
 | `f` (fact) | ad, tam ad, doğum tarihi, uyruk, boy, forma no, kulüp, kiralık durumu ve sahibi, A milli maç sayısı, kaynak sayfa | Wikipedia (kulüp kadro listesi ve oyuncu bilgi kutusu) |
 | `g` (game) | ana ve alternatif mevkiler, genel güç, gizli potansiyel, 34 özellik, oyun içi değer, haftalık maaş | **Oyun tahmini.** Gerçek veri değildir. |
 
-Kaynakta bulunmayan gerçek bilgiler uydurulmaz, `null` bırakılır. Şu an Wikipedia'da olmadığı için bütün oyuncularda boş olanlar: kilo, güçlü ayak, sözleşme bitişi, piyasa değeri. Doğum tarihi bilinmeyen oyuncularda (çoğu altyapı oyuncusu) oyun, yalnızca hesaplama için tahmini bir yaş kullanır (`ageEst`).
+Kaynakta bulunmayan gerçek bilgiler uydurulmaz, `null` bırakılır. Şu an Wikipedia'da olmadığı için bütün oyuncularda boş olanlar: güçlü ayak, sözleşme bitişi, piyasa değeri. Kilo tutulmaz. Boy yalnızca özellik üretiminde (kafa, zıplama, güç) kullanılır. Doğum tarihi bilinmeyen oyuncularda (çoğu altyapı oyuncusu) oyun, yalnızca hesaplama için tahmini bir yaş kullanır (`ageEst`).
 
 Kulüplerde ad, tam ad, kuruluş yılı, şehir, stadyum ve kapasite Wikipedia'dan gelir. Renkler ve rakipler genel bilgidir. `game` altındaki itibar, bütçeler, finans, altyapı, tesis, taraftar ve beklenti oyun tahminidir.
 
@@ -72,10 +72,13 @@ Kariyer kayıtları kendi kadrolarını içinde taşır. Eski kayıtlar eski kad
 
 1. `data/leagues/<id>/sources.json`, `clubs.json` ve `ratings.json` dosyalarını hazırla.
 2. Sırasıyla `import_wikipedia.py <id>`, `build.js <id>` ve `validate.js <id>` çalıştır.
-3. `index.html` içine `<script src="data/build/<id>.js"></script>` ekle (`js/leagues.js` dosyasından önce).
+3. `index.html` içine `<script src="data/build/<id>.js"></script>` ekle (`js/leagues.js` dosyasından önce). Lig, kulüp seçme ekranındaki lig seçicide otomatik görünür.
+
+Kiralık sahibi başka ligdeki bir kulüpse `owner` alanı `<lig>:<kulüp>` biçiminde yazılır (ör. `en1:mun`). Doğrulayıcı aynı oyuncunun iki ligde aktif olmasını da engeller.
 
 ## Sürüm
 
 | Lig | Sezon | Veri tarihi | Kaynak |
 |---|---|---|---|
 | tr1 Süper Lig | 2026/27 | Kadro listeleri 27 Ağustos – 4 Ekim 2026 arasında güncellenmiş; içe aktarma 16 Aralık 2026 | en.wikipedia.org (CC BY-SA 4.0) |
+| en1 Premier League | 2026/27 | Kadro listeleri 28 Ağustos – 12 Aralık 2026 arasında güncellenmiş; içe aktarma 16 Aralık 2026 | en.wikipedia.org (CC BY-SA 4.0) |
