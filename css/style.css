@@ -377,3 +377,25 @@ td.pts { font: 700 14px var(--head); }
 #toast { position: fixed; left: 50%; bottom: calc(var(--nav) + 14px + var(--safe-b)); transform: translateX(-50%); z-index: 60; background: var(--s3); border: 1px solid var(--line2); color: var(--ink); padding: 10px 14px; border-radius: var(--r); font-size: 13px; max-width: calc(100vw - 32px); opacity: 0; pointer-events: none; transition: opacity .2s; box-shadow: 0 8px 24px rgba(0, 0, 0, .4); }
 #toast.on { opacity: 1; }
 .loading { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; background: rgba(8, 12, 24, .88); font: 600 15px 'Inter', sans-serif; color: var(--ink); }
+
+/* ---------- transfer pazarı ---------- */
+.fin { margin-bottom: 12px; }
+.wbar { margin-top: 10px; }
+.wbar .bar { display: block; width: 100%; height: 6px; }
+.wbar small { display: block; margin-top: 6px; font-size: 12px; color: var(--mute); }
+.trow.offer { grid-template-columns: 34px minmax(0, 1fr) auto; }
+.trow .price { font: 700 14px var(--head); text-align: right; white-space: nowrap; }
+.pl .nm small .tag { margin-left: 2px; }
+.kgrid small { display: block; }
+.dots { display: inline-flex; gap: 4px; vertical-align: middle; }
+.dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--s3); border: 1px solid var(--line2); }
+.dots i.on { background: var(--acc); border-color: var(--acc); }
+.neglog { margin-top: 12px; display: grid; gap: 6px; max-height: 200px; overflow-y: auto; overscroll-behavior: contain; }
+.neglog p { margin: 0; padding: 8px 10px; border-radius: var(--r-sm); font-size: 13px; line-height: 1.4; background: var(--s2); border-left: 3px solid var(--line2); }
+.neglog p.u { background: var(--acc-soft); border-left-color: var(--acc); }
+.neglog p.p { border-left-color: var(--draw); }
+.stepper { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; gap: 8px; align-items: center; }
+.stepper .btn { min-height: 48px; padding: 0; font-size: 22px; }
+.stepper .amt { position: relative; }
+.stepper input { width: 100%; min-height: 48px; border-radius: var(--r); border: 1px solid var(--line2); background: var(--bg2); padding: 0 64px 0 12px; font: 700 18px var(--head); text-align: center; color: var(--ink); }
+.stepper .amt span { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 12px; color: var(--mute); pointer-events: none; }

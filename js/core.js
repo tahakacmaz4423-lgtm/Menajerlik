@@ -133,6 +133,30 @@
   }
   KM.assignNumbers = assignNumbers;
 
+  // Lig tanımındaki bir kulübü oyun durumuna ekler (lig takımları ve transfer pazarındaki diğer lig kulüpleri için ortak)
+  KM.makeTeam = function (state, td, lgId) {
+    const fr = KM.rng(KM.hash('km26-squads')); // kurgusal oyuncular her yeni oyunda aynı olsun
+    const t = { id: td.id, lg: lgId, name: td.name, short: td.short, c1: td.c1, c2: td.c2, rep: td.rep, budget: td.budget, level: td.level, formation: '4-2-3-1', tac: { men: 1, press: 1, pass: 1 }, xi: [], bench: [], pl: [] };
+    state.teams[td.id] = t;
+    if (td.defs) {
+      // Gerçek kadro (data/build): kurgusal oyuncu eklenmez
+      for (const d of td.defs) addRealPlayer(state, t, d);
+      const top = KM.squad(state, t).map((p) => p.ovr).sort((a, b) => b - a).slice(0, 16);
+      t.level = Math.round(top.reduce((a, b) => a + b, 0) / top.length) - 2; // altyapı/takviye üretimi için
+      Object.assign(t, { full: td.full, founded: td.founded, city: td.city, stadium: td.stadium, capacity: td.capacity, rivals: td.rivals, wageBudget: td.wageBudget, finance: td.finance, academy: td.academy, facilities: td.facilities, fans: td.fans, expectation: td.expectation });
+    } else {
+      for (const line of td.players) {
+        const [n, pos, age, ovr] = line.split('|');
+        makePlayer(state, t, n, pos, +age, +ovr, fr, false);
+      }
+      fillSquad(state, t, td.level, fr);
+    }
+    assignNumbers(state, t);
+    t.formation = KM.bestFormation(state, t);
+    KM.autoLineup(state, t);
+    return t;
+  };
+
   KM.newGame = function (teamId, manager, leagueId) {
     const seed = (Date.now() ^ (Math.random() * 1e9)) >>> 0;
     const r = KM.rng(seed);
@@ -142,27 +166,9 @@
       season: KM.START_SEASON, week: 0, nextId: 1, teams: {}, order: [], players: {}, fixtures: [],
       news: [], history: [], training: 'normal', settings: { speed: 2, autoSub: false }, sold: {},
     };
-    const fr = KM.rng(KM.hash('km26-squads')); // kurgusal oyuncular her yeni oyunda aynı olsun
     for (const td of lg.teams) {
-      const t = { id: td.id, name: td.name, short: td.short, c1: td.c1, c2: td.c2, rep: td.rep, budget: td.budget, level: td.level, formation: '4-2-3-1', tac: { men: 1, press: 1, pass: 1 }, xi: [], bench: [], pl: [] };
-      state.teams[td.id] = t;
+      KM.makeTeam(state, td, lg.id);
       state.order.push(td.id);
-      if (td.defs) {
-        // Gerçek kadro (data/build): kurgusal oyuncu eklenmez
-        for (const d of td.defs) addRealPlayer(state, t, d);
-        const top = KM.squad(state, t).map((p) => p.ovr).sort((a, b) => b - a).slice(0, 16);
-        t.level = Math.round(top.reduce((a, b) => a + b, 0) / top.length) - 2; // altyapı/takviye üretimi için
-        Object.assign(t, { full: td.full, founded: td.founded, city: td.city, stadium: td.stadium, capacity: td.capacity, rivals: td.rivals, wageBudget: td.wageBudget, finance: td.finance, academy: td.academy, facilities: td.facilities, fans: td.fans, expectation: td.expectation });
-      } else {
-        for (const line of td.players) {
-          const [n, pos, age, ovr] = line.split('|');
-          makePlayer(state, t, n, pos, +age, +ovr, fr, false);
-        }
-        fillSquad(state, t, td.level, fr);
-      }
-      assignNumbers(state, t);
-      t.formation = KM.bestFormation(state, t);
-      KM.autoLineup(state, t);
     }
     state.fixtures = KM.makeFixtures(state.order, r);
     const ut = state.teams[teamId];
@@ -348,6 +354,7 @@
       }
     }
     state.week++;
+    if (KM.mktWeek) KM.mktWeek(state); // transfer pazarı: teklifler, görüşme süreleri, sözleşme uyarıları
   };
 
   // ---------- Transfer ----------
@@ -383,14 +390,20 @@
     return { ok: true, price: chk.price };
   };
 
+  // from: oyuncunun kulübü (serbest oyuncuysa null), to: yeni kulüp (serbest bırakılıyorsa null)
   function moveCount(state, p, from, to) {
-    from.pl = from.pl.filter((id) => id !== p.id);
-    from.xi = from.xi.filter((id) => id !== p.id);
-    from.bench = from.bench.filter((id) => id !== p.id);
-    to.pl.push(p.id);
-    p.tm = to.id;
+    if (from) {
+      from.pl = from.pl.filter((id) => id !== p.id);
+      from.xi = from.xi.filter((id) => id !== p.id);
+      from.bench = from.bench.filter((id) => id !== p.id);
+    }
     p.num = 0;
-    assignNumbers(state, to);
+    if (to) {
+      to.pl.push(p.id);
+      p.tm = to.id;
+      assignNumbers(state, to);
+    }
+    if (!from) return;
     KM.autoLineup(state, from);
     if (from.id !== state.user) {
       // satan takım kadroyu tamamlar
@@ -403,6 +416,10 @@
       }
     }
   }
+
+  KM.movePlayer = moveCount;
+  KM.makePlayer = makePlayer;
+  KM.NEED = NEED;
 
   // Bir oyuncu için gelen teklif
   KM.sellOffer = function (state, pid) {
@@ -468,6 +485,8 @@
     }
     state.history.push(summary);
 
+    if (KM.mktSeasonEnd) KM.mktSeasonEnd(state); // biten sözleşmeler, serbest oyuncular
+
     // yaşlanma, gelişim, emeklilik
     const r = Math.random;
     for (const t of Object.values(state.teams)) {
@@ -500,6 +519,7 @@
         np.pot = clamp(np.ovr + rint(r, 8, 22), np.ovr, 88);
         if (t.id === state.user) KM.addNews(state, 'Altyapı', `Altyapıdan ${np.n} (${KM.POS_LONG[pos]}, ${np.age} yaş) A takıma yükseldi.`);
       }
+      if (KM.aiSignFree && t.id !== state.user) KM.aiSignFree(state, t); // eksik mevkiye önce serbest oyuncu
       fillSquad(state, t, t.level, r);
       assignNumbers(state, t);
       if (t.id !== state.user) t.formation = KM.bestFormation(state, t);
@@ -515,18 +535,44 @@
   };
 
   // ---------- Kayıt ----------
+  // Kayıt küçültme: oyuncu kayıtlarından boş/varsayılan alanlar ve veri paketinden geri üretilebilen
+  // ayrıntılı özellikler (at) çıkarılır; yüklemede KM.hydrate ile tamamlanır.
+  function compact(k, v) {
+    if (this && this.seed !== undefined && this.pos !== undefined && this.ovr !== undefined) {
+      if (k === 'at' || (k === 'wageW' && this.ct)) return undefined;
+      if (v === null || v === false) return undefined;
+      if (k === 's' && v && !v.app && !v.g && !v.a) return undefined;
+    }
+    return v;
+  }
+  KM.serialize = (state) => JSON.stringify(state, compact);
+  let atIndex = null;
+  KM.hydrate = function (state) {
+    if (!atIndex) {
+      atIndex = {};
+      for (const lg of KM.DATA.leagues) for (const t of lg.teams) for (const d of t.defs || []) atIndex[d.rid] = d.at;
+    }
+    for (const p of Object.values(state.players)) {
+      if (!p.s) p.s = { app: 0, g: 0, a: 0, rt: 0 };
+      if (!p.at && p.rid && atIndex[p.rid]) p.at = atIndex[p.rid];
+    }
+    return state;
+  };
   KM.save = function (state) {
     try {
-      localStorage.setItem(KM.SAVE_KEY, JSON.stringify(state));
+      localStorage.setItem(KM.SAVE_KEY, KM.serialize(state));
       return true;
     } catch (e) {
       return false;
     }
   };
+  KM.hasSave = function () {
+    try { return !!localStorage.getItem(KM.SAVE_KEY); } catch (e) { return false; }
+  };
   KM.load = function () {
     try {
       const s = localStorage.getItem(KM.SAVE_KEY);
-      return s ? JSON.parse(s) : null;
+      return s ? KM.hydrate(JSON.parse(s)) : null;
     } catch (e) {
       return null;
     }

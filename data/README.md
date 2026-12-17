@@ -76,6 +76,10 @@ Kariyer kayıtları kendi kadrolarını içinde taşır. Eski kayıtlar eski kad
 
 Kiralık sahibi başka ligdeki bir kulüpse `owner` alanı `<lig>:<kulüp>` biçiminde yazılır (ör. `en1:mun`). Doğrulayıcı aynı oyuncunun iki ligde aktif olmasını da engeller.
 
+## Sözleşmeler ve maaşlar (oyun tahmini)
+
+Kaynakta gerçek sözleşme ve maaş bilgisi olmadığı için `contract` ve gerçek maaş alanları boş kalır. Oyun, kariyer başlarken her oyuncuya `js/market.js` içinde tahmini bir sözleşme verir (`ct.w`: yıllık maaş, milyon €; `ct.end`: son sezonun başlangıç yılı). Maaş, `wage` (haftalık oyun tahmini) alanından türetilir; sözleşme süresi yaşa göre dağıtılır. Kaynakta sözleşme bitişi bulunursa (`contract`, `YYYY-MM-DD`) o tarih kullanılır.
+
 ## Sürüm
 
 | Lig | Sezon | Veri tarihi | Kaynak |
