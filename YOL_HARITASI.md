@@ -52,6 +52,21 @@ Kalanlar:
 - Antrenman ile taktik oturması arasındaki bağ basit; ayrıntılı antrenman
   ekranı ileride.
 
+## Maç motoru ve canlı yayın
+
+- Topa sahipken takım blok halinde ilerliyor; bekler top kendi
+  kanadındayken bindiriyor, merkez orta sahalar yarı alanlara açılıyor,
+  topa yakın iki oyuncu pas açısı yaratıyor. Hücum başına pas 3,2'den
+  3,7'ye, şut öncesi pas 4,9'dan 5,7'ye çıktı.
+- Canlı maç iki görünümle izleniyor: "Önemli anlar" (varsayılan) maçı
+  spiker anlatımıyla akıtıyor; şut, tehlikeli atak, korner, penaltı ve
+  tehlikeli serbest vuruşta saha 2D açılıp hücum baştan gösteriliyor.
+  "Tüm maç" her şeyi 2D gösteriyor. Motor ekranın ~10 maç saniyesi önünde
+  koştuğu için önemli anlar önceden biliniyor, sonuç önceden görünmüyor.
+- Kalan: maç içi talimatlar motor zamanında uygulandığı için sahaya bir
+  iki dakika gecikmeyle yansıyor; anlatım cümleleri çoğaltılabilir;
+  tekrar (replay) ve maç sonu özet videosu yok.
+
 ## Diğer
 
 - Diğer ekranların yeniden tasarımı.

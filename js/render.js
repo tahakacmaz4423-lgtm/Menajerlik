@@ -150,5 +150,108 @@
       }
     }
   }
+  // Maç kaydı: motor ekrandan önde koşar, her adımın görüntüsü burada saklanır
+  class Tape {
+    constructor(m) { this.m = m; this.fr = []; this.ros = null; this.key = ''; this.i = 0; this.rec(); }
+    roster() {
+      const m = this.m;
+      let k = '';
+      for (const s of m.sides) { for (const p of s.pl) k += p.id + ','; k += '|'; }
+      if (k !== this.key) {
+        this.key = k;
+        this.ros = [];
+        for (const s of m.sides) for (const p of s.pl) this.ros.push({ si: s.i, num: p.num, gk: p.role === 'GK', name: p.name, p });
+      }
+      return this.ros;
+    }
+    rec() {
+      const m = this.m, b = m.ball, ros = this.roster();
+      const P = new Float32Array(ros.length * 2);
+      let own = -1;
+      ros.forEach((r, i) => { P[i * 2] = r.p.x; P[i * 2 + 1] = r.p.y; if (r.p === b.owner) own = i; });
+      const fl = m.flash && m.t < m.flash.until ? m.flash : null;
+      const clk = m.over ? 'MS' : m.half === 2 && m.minute() <= 46 && m.pause > 0 && m.htPause ? 'İY' : m.minute() + "'";
+      this.fr.push({ t: m.t, min: m.minute(), clk, g0: m.sides[0].goals, g1: m.sides[1].goals, bx: b.x, by: b.y, bh: b.h || 0, own, P, ros, fl });
+    }
+    // t anına denk gelen iki kare ve aradaki oran
+    at(t) {
+      const f = this.fr;
+      if (this.i >= f.length) this.i = f.length - 1;
+      while (this.i > 0 && f[this.i].t > t) this.i--;
+      while (this.i < f.length - 1 && f[this.i + 1].t <= t) this.i++;
+      const a = f[this.i], b = f[Math.min(f.length - 1, this.i + 1)];
+      const al = b === a || b.ros !== a.ros ? 0 : Math.max(0, Math.min(1, (t - a.t) / (b.t - a.t || 1)));
+      if (this.i > 400) { this.fr.splice(0, this.i - 200); this.i = 200; }
+      return [a, b, al];
+    }
+  }
+  KM.Tape = Tape;
+
+  // kayıttan çizim: mode '2d' tam görünüm, 'radar' spiker anlatımı sırasında sönük saha
+  Renderer.prototype.drawFrame = function (f0, f1, al, mode, banner) {
+    const g = this.ctx, s = this.s;
+    if (!this.pitch) this.drawPitch();
+    g.drawImage(this.pitch, 0, 0);
+    const lp = (a, b) => a + (b - a) * al;
+    const radar = mode === 'radar';
+    const R = Math.max(6 * this.dpr, 1.55 * s) * (radar ? 0.62 : 1);
+    if (radar) { g.fillStyle = 'rgba(6,12,22,.62)'; g.fillRect(0, 0, this.cv.width, this.cv.height); }
+    const ros = f0.ros;
+    for (let i = 0; i < ros.length; i++) {
+      const r = ros[i], kit = this.kits[r.si];
+      const x = this.X(lp(f0.P[i * 2], f1.P[i * 2])), y = this.Y(0, lp(f0.P[i * 2 + 1], f1.P[i * 2 + 1]));
+      g.globalAlpha = radar ? 0.55 : 1;
+      if (!radar) { g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(x + R * 0.25, y + R * 0.35, R, R * 0.8, 0, 0, Math.PI * 2); g.fill(); }
+      g.fillStyle = r.gk ? kit.gk : kit.fill;
+      g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.fill();
+      g.lineWidth = Math.max(1.2, R * 0.22);
+      g.strokeStyle = i === f0.own && !radar ? '#f5ff7a' : r.gk ? '#111' : kit.edge;
+      g.stroke();
+      if (!radar) {
+        g.fillStyle = r.gk ? '#111' : kit.text;
+        g.font = `700 ${Math.round(R * 1.05)}px Manrope, Inter, system-ui, sans-serif`;
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(String(r.num || ''), x, y + R * 0.06);
+      }
+    }
+    g.globalAlpha = 1;
+    const bx = this.X(lp(f0.bx, f1.bx)), by = this.Y(0, lp(f0.by, f1.by)), h = lp(f0.bh, f1.bh);
+    const br = Math.max(3 * this.dpr, 0.55 * s) * (1 + h * 0.07) * (radar ? 1.25 : 1);
+    if (radar) {
+      const gr = g.createRadialGradient(bx, by, 0, bx, by, br * 6);
+      gr.addColorStop(0, 'rgba(255,255,210,.55)'); gr.addColorStop(1, 'rgba(255,255,210,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(bx, by, br * 6, 0, Math.PI * 2); g.fill();
+    } else {
+      g.fillStyle = 'rgba(0,0,0,.35)';
+      g.beginPath(); g.ellipse(bx + h * s * 0.25, by + h * s * 0.4, br * 0.9, br * 0.7, 0, 0, Math.PI * 2); g.fill();
+    }
+    g.fillStyle = '#fff';
+    g.beginPath(); g.arc(bx, by - h * s * 0.15, br, 0, Math.PI * 2); g.fill();
+    g.lineWidth = Math.max(1, br * 0.25); g.strokeStyle = '#222'; g.stroke();
+    const cw = this.cv.width, ch = this.cv.height;
+    if (banner && banner.a > 0) {
+      g.globalAlpha = banner.a;
+      g.fillStyle = 'rgba(5,9,20,.78)';
+      g.fillRect(0, ch * 0.06, cw, ch * 0.075);
+      g.fillStyle = '#fff';
+      g.font = `800 ${Math.round(ch * 0.04)}px Manrope, Inter, system-ui, sans-serif`;
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(banner.text, cw / 2, ch * 0.0975);
+      g.globalAlpha = 1;
+    }
+    const f = f0.fl;
+    if (f) {
+      g.fillStyle = 'rgba(0,0,0,.45)';
+      g.fillRect(0, ch * 0.4, cw, ch * 0.2);
+      g.fillStyle = f.side >= 0 ? this.kits[f.side].fill : '#fff';
+      if (f.side >= 0 && lum(g.fillStyle) < 0.25) g.fillStyle = this.kits[f.side].edge;
+      g.font = `800 ${Math.round(ch * 0.085)}px Manrope, Inter, system-ui, sans-serif`;
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(f.text, cw / 2, ch * 0.475);
+      g.fillStyle = '#fff';
+      g.font = `600 ${Math.round(ch * 0.035)}px Manrope, Inter, system-ui, sans-serif`;
+      g.fillText(f.sub || '', cw / 2, ch * 0.555);
+    }
+  };
   KM.Renderer = Renderer;
 })();

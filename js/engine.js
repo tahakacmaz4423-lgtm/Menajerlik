@@ -22,6 +22,7 @@
       this.over = false;
       this.events = [];
       this.feed = [];
+      this.narrate = !!o.narrate; this.pbp = []; this.marks = []; this.narT = -9; this.nk = 0;
       this.pause = 0;
       this.celebrate = false;
       this.forced = null;
@@ -146,8 +147,48 @@
       return clamp(1 - 0.1 * n, 0.55, 1) * clamp(1.12 - 0.04 * box, 0.78, 1.08);
     }
     say(text, kind, side) {
-      this.feed.push({ min: this.minute(), text, kind: kind || 'info', side: side ?? -1 });
+      this.feed.push({ min: this.minute(), t: this.t, text, kind: kind || 'info', side: side ?? -1 });
       if (this.feed.length > 80) this.feed.shift();
+    }
+
+    // ---------- canlı anlatım (yalnızca izlenen maçta; rastgele sayı tüketmez) ----------
+    nar(text, pri, side) {
+      if (!this.narrate) return;
+      if (this.t - this.narT < (pri ? 0.9 : 3)) return;
+      this.narT = this.t;
+      this.pbp.push({ t: this.t, min: this.minute(), text, side: side ?? -1 });
+      if (this.pbp.length > 80) this.pbp.shift();
+    }
+    pick(a) { this.nk = (this.nk + 1) % 9973; return a[this.nk % a.length]; }
+    // önemli an: arayüz bu aralığı 2D olarak oynatır
+    mark(kind, from, to) {
+      if (!this.narrate) return;
+      this.marks.push({ kind, from: Math.max(0, from), to, t: this.t });
+    }
+    buildFrom(s) { return Math.min(this.t - 3.5, Math.max(s.wonT - 0.6, this.t - 8)); }
+    narPass(p, tgt, kind, d) {
+      const s = p.s, a = KM.short(p.name), b = tgt ? KM.short(tgt.name) : '';
+      const dp = this.dep(s, p.y), dt = tgt ? this.dep(s, tgt.y) : dp;
+      if (kind === 'thru') {
+        this.nar(this.pick([`${a} savunmanın arkasına ara pası attı, ${b} koşuda!`, `${a} boşluğu gördü, ${b} için derin pas.`, `${a} çizgiyi delen pası ${KM.ek(b, 'e')} gönderdi.`]), 1, s.i);
+        if (tgt && dt > 0.8) this.mark('danger', this.buildFrom(s), this.t + 3.2);
+      } else if (kind === 'cross') {
+        this.nar(this.pick([`${a} ceza sahasına ortaladı...`, `${a} içeri yolladı, ceza sahasında kalabalık var.`, `${a} ortasını yapıyor...`]), 1, s.i);
+      } else if (!tgt) {
+        this.nar(this.pick([`${a} topu uzaklaştırdı.`, `${a} riske girmeden topu uzağa gönderdi.`]), 0, s.i);
+      } else if (Math.abs(tgt.x - p.x) > 30) {
+        this.nar(this.pick([`${a} oyunu ${KM.ek(b, 'in')} kanadına çevirdi.`, `${a} uzun diyagonalle ${KM.ek(b, 'i')} buldu.`]), 0, s.i);
+      } else if (d > 28) {
+        this.nar(this.pick([`${a} uzun topla ${KM.ek(b, 'i')} aradı.`, `${a} direkt oynadı, hedef ${b}.`]), 0, s.i);
+      } else if (dt < dp - 0.06) {
+        this.nar(this.pick([`${a} topu geriye, ${KM.ek(b, 'e')} verdi; ${s.name} yeniden kuruyor.`, `${a} geri pasla oyunu rahatlattı.`]), 0, s.i);
+      } else if (dp < 0.38) {
+        this.nar(this.pick([`${s.name} oyunu geriden kuruyor, top ${KM.ek(b, 'de')}.`, `${a} kısa pasla ${KM.ek(b, 'i')} buldu.`, `${s.name} sabırla paslaşıyor.`]), 0, s.i);
+      } else if (dp < 0.62) {
+        this.nar(this.pick([`${a} orta sahada ${b} ile paslaştı.`, `Top ${KM.ek(b, 'de')}, ${s.name} ileriye bakıyor.`, `${a} pasını ${KM.ek(b, 'e')} aktardı.`]), 0, s.i);
+      } else {
+        this.nar(this.pick([`${a} ceza sahası önünde ${KM.ek(b, 'i')} buldu.`, `${s.name} rakip yarı sahaya yerleşti, top ${KM.ek(b, 'de')}.`, `${b} topla buluştu, savunma sıkışıyor.`]), 0, s.i);
+      }
     }
 
     // ---------- duran toplar ----------
@@ -210,6 +251,17 @@
         }
       if (type === 'corner') this.planCorner(s, taker);
       if (type === 'pen') this.planPen(s, taker);
+      if (this.narrate) {
+        const a = KM.short(taker.name);
+        if (type === 'corner') this.mark('corner', this.t, this.t + 6);
+        else if (type === 'pen') this.mark('pen', this.t, this.t + 4.6);
+        else if (type === 'fk') {
+          const dG = hyp(HW - x, this.goalY(s) - y);
+          if (dG < 30 && Math.abs(x - HW) < 20) { this.mark('fk', this.t, this.t + 4.5); this.nar(`Tehlikeli bölgede serbest vuruş, topun başında ${a}.`, 1, si); }
+          else this.nar(`${s.name} serbest vuruş kullanacak.`, 0, si);
+        } else if (type === 'throw') this.nar(this.pick([`Taç atışı ${s.name} lehine.`, `${a} taç atışını kullanacak.`]), 0, si);
+        else if (type === 'goalkick') this.nar(`Kale vuruşu, ${a} oyunu başlatacak.`, 0, si);
+      }
     }
 
     planCorner(s, taker) {
@@ -272,6 +324,7 @@
         for (const m of this.sides[b.lastSide].pl) m.assistFrom = null;
         const s = p.s;
         s.wonT = this.t; s.wonDp = this.dep(s, p.y); this.opp(s).lostT = this.t;
+        if (this.narrate) { const a = KM.short(p.name); this.nar(s.wonDp > 0.55 ? this.pick([`${a} topu rakip yarı sahada kaptı!`, `Baskı işe yaradı, ${a} topu kazandı.`]) : p.role === 'GK' ? `${a} topu kontrol etti.` : this.pick([`${a} araya girdi, top ${KM.ek(s.name, 'de')}.`, `${a} topu kazandı.`, `Top el değiştirdi, ${a} kaptı.`]), s.wonDp > 0.55, s.i); }
         if (s.wonDp >= 0.5) s.st.hiW++;
       }
       b.owner = p; b.pass = null; b.air = 0; b.h = 0; b.vx = b.vy = 0; b.shot = null; b.cross = false;
@@ -318,6 +371,7 @@
       }
       else if (kind === 'cross') s.st.crs++;
       else if (d > 28 && tgt) s.st.lng++;
+      if (this.narrate && !off) this.narPass(p, tgt, kind || (cross ? 'cross' : ''), d);
       if (off) { p.cool = 0.45; p.act = null; p.decT = 0; this.offside(tgt); return; } // yan hakem bayrağı kaldırır
       p.cool = 0.45; p.act = null; p.decT = 0;
     }
@@ -345,6 +399,11 @@
           const st = this.segT(p.x, p.y, HW, gy, m.x, m.y);
           if (st.t > 0.02 && st.t < 0.6 && st.d < 1.1 && hyp(m.x - p.x, m.y - p.y) < 9 && this.r() < 0.25) { blocker = m; break; }
         }
+      }
+      if (this.narrate) {
+        if (kind !== 'pen') this.mark('shot', this.buildFrom(s), this.t + 2.3);
+        const a = KM.short(p.name);
+        this.nar(kind === 'pen' ? `${a} topun başında... vurdu!` : kind === 'header' ? `${a} kafayı vurdu!` : d > 22 ? `${a} uzaktan şansını deniyor!` : this.pick([`${a} vurdu!`, `${a} şutunu çekiyor!`, `${a} kaleyi yokluyor!`]), 1, s.i);
       }
       p.sh++; s.st.shots++; s.st.xg += kind === 'pen' ? 0.76 : Math.min(0.85, xg * 1.75);
       const rr = this.r();
@@ -419,6 +478,7 @@
       const extra = kind === 'pen' ? ' (penaltı)' : ast ? ` — Asist: ${ast.name}` : '';
       this.say(`GOL! ${p.name} (${s.short}) ağları sarstı${extra}. ${this.sides[0].goals}-${this.sides[1].goals}`, 'goal', s.i);
       this.flash = { text: 'GOL!', sub: p.name, side: s.i, until: this.t + 2.6 };
+      this.mark('goal', this.t - 1, this.t + 3.4);
       Object.assign(this.ball, { vx: 0, vy: 0, owner: null, pass: null, shot: null });
       this.celebrate = true;
       this.celebSide = 1 - s.i;
@@ -566,7 +626,10 @@
       else if (best.type === 'pass') this.doPass(p, best.m, best.lx, best.ly, best.air);
       else if (best.type === 'thru') this.doPass(p, best.m, best.lx, best.ly, best.air, false, 'thru');
       else if (best.type === 'cross') this.doPass(p, best.m, best.lx, best.ly, true, true, 'cross');
-      else if (best.type === 'dribble') { p.act = { type: 'dribble' }; p.tx = best.ax; p.ty = best.ay; p.decT = 0.35 + r() * 0.4; }
+      else if (best.type === 'dribble') {
+        p.act = { type: 'dribble' }; p.tx = best.ax; p.ty = best.ay; p.decT = 0.35 + r() * 0.4;
+        if (this.narrate) { const a = KM.short(p.name); this.nar(dp0 > 0.62 ? this.pick([`${a} çalımla içeri giriyor!`, `${a} rakibini geçmeye çalışıyor...`, `${a} topu sürüyor, önünde savunma var.`]) : this.pick([`${a} topla ilerliyor.`, `${a} boş alanı değerlendirip topu sürüyor.`]), dp0 > 0.62, s.i); }
+      }
       else if (best.type === 'clear') {
         if (dp0 < 0.22 && r() < 0.35) { this.say(`${p.name} topu uzaklaştırdı, korner.`, 'info', s.i); this.setRestart('corner', 1 - s.i, p.x, p.y); return; }
         const tx = clamp(p.x + (r() - 0.5) * 30, 4, W - 4), ty = clamp(p.y + s.dir * (30 + r() * 15), 3, L - 3);
@@ -720,6 +783,7 @@
       }
       if (!s.inF && dp > 0.67) {
         s.inF = true;
+        if (this.narrate) this.nar(this.pick([`${s.name} son bölgeye girdi, top ${KM.ek(KM.short(own.name), 'de')}.`, `${s.name} rakip ceza sahasına yaklaşıyor.`, `${KM.short(own.name)} ile ${s.name} hücumda, savunma geriliyor.`]), 0, s.i);
         if (this.t - s.wonT < 6 && s.wonDp < 0.5 && s.cntT !== s.wonT) { s.st.cnt++; s.cntT = s.wonT; }
       } else if (s.inF && dp < 0.55) s.inF = false;
     }
@@ -859,7 +923,12 @@
           }
           const grp = KM.POS_GROUP[p.role], rp = p.rp, T = s.tac, m2 = T.men - 2;
           const lineD = [-0.04, 0, 0.045][T.line];
-          let d = p.sd * 0.72 + 0.08 + (bd - 0.5) * 0.42 + m2 * (att ? 0.03 : 0.015) + (att ? 0.07 : -0.05);
+          let d;
+          if (att) {
+            // topa sahipken takım blok halinde topla birlikte ilerler: arka çizgi topun ~25 m gerisinde
+            const H = clamp(bd - 0.25 + m2 * 0.025, 0.12, [0.44, 0.5, 0.56][T.line]);
+            d = H + ((p.sd - 0.17) / 0.55) * (0.42 + m2 * 0.02);
+          } else d = p.sd * 0.72 + 0.08 + (bd - 0.5) * 0.42 + m2 * 0.015 - 0.05;
           let xn = p.sx + (bxn - 0.5) * (att ? 0.25 : 0.4);
           let urg = att ? 0.75 : 0.82;
           if (!att) {
@@ -870,18 +939,34 @@
             else if (grp === 'O') d = Math.max(d, [0.2, 0.22, 0.24][T.line] + (rp.dd || 0));
             d = Math.min(d, lim);
           } else {
-            d += (rp.ad || 0) + (grp === 'D' ? lineD * 0.6 : 0) + (grp !== 'D' && bd > 0.6 ? (bd - 0.6) * 0.4 : 0); // son üçte birde takım topla birlikte ileri çıkar
+            d += (rp.ad || 0);
             xn = 0.5 + (xn - 0.5) * [0.8, 1, 1.18][T.width];
             if (rp.ax > 0) xn += (0.5 - xn) * rp.ax;
             else if (rp.ax < 0) xn += ((xn < 0.5 ? 0.05 : 0.95) - xn) * -rp.ax;
             if (T.focus === 1 || T.focus === 3) xn += (T.focus === 1 ? -0.06 : 0.06) * (grp === 'D' ? 0.4 : 1);
             else if (T.focus === 2 && grp !== 'D') xn = 0.5 + (xn - 0.5) * 0.88;
+            if (p.role === 'CM' && !(rp.ax > 0)) {
+              // merkez orta sahalar yarı alanlara açılır, top tarafındaki biraz daha yaklaşır
+              const sg = p.sx < 0.5 ? -1 : 1, same = (p.sx < 0.5) === (bxn < 0.5);
+              const hw = [0.17, 0.2, 0.23][T.width] + (same ? 0.03 : -0.03);
+              if (Math.abs(xn - 0.5) < hw) xn = 0.5 + sg * hw;
+            }
             if (rp.hold != null) d = Math.min(d, rp.hold + (bd - 0.5) * 0.3 + m2 * 0.02);
             if (rp.drop != null) d = Math.min(d, rp.drop + (bd - 0.5) * 0.25);
             let runner = rp.run ?? (ATT[p.role] ? 1 : p.role === 'CM' ? 0.55 : 0);
             if (rp.fbs) runner = m2 >= 1 ? 0.5 + 0.15 * m2 : m2 === 0 ? 0.35 : 0.08;
             if ((p.role === 'LB' || p.role === 'RB') && s.pl.filter((x) => x.role === 'CB').length >= 3 && rp.hold == null) { runner = Math.max(runner, 0.75); d += 0.1; } // üçlü savunmada kanat bekleri topla birlikte ileri
             if ((T.focus === 1 && p.sx < 0.35) || (T.focus === 3 && p.sx > 0.65)) runner *= 1.25;
+            if ((p.role === 'LB' || p.role === 'RB') && bd > 0.4) {
+              // bek bindirmesi: top kendi kanadındayken çizgiden ileri çıkar, diğer kanattayken içeride dengeyi korur
+              const fbA = rp.fbs ? [0.1, 0.35, 0.6, 0.8, 0.95][T.men] : rp.hold != null ? 0 : Math.min(1, rp.run ?? 0.5);
+              const same = (p.sx < 0.5) === (bxn < 0.5);
+              if (fbA > 0 && !(rp.ax > 0)) {
+                const tg = same ? Math.min(bd + 0.05, offLine - 0.03) : bd - 0.16;
+                if (tg > d) d += (tg - d) * fbA;
+                if (same) xn += ((p.sx < 0.5 ? 0.04 : 0.96) - xn) * fbA;
+              }
+            }
             const ctr = T.counter === 1 && this.t - s.wonT < 4;
             if (runner) {
               if (ctr && p.run <= 0 && this.t - s.wonT < 0.06) p.runT = 0; // kontra: top kazanılır kazanılmaz koşu
@@ -944,6 +1029,34 @@
           }
           p.tx = tx; p.ty = ty; p.urg = urg;
         }
+        if (att && own && own.s === s && this.pause <= 0) this.support(s, own, offLine);
+      }
+    }
+
+    // Top sahibine yakın iki oyuncu pas açısı yaratır: biri yanda/geride (geri çevirme), biri çaprazda ileride
+    support(s, own, offLine) {
+      const tw = s.tac.width;
+      const cs = own.x < HW ? 1 : -1; // merkeze doğru
+      const odp = this.dep(s, own.y);
+      const spots = [
+        { x: own.x + cs * (10 + tw * 1.5), y: own.y - s.dir * 6 }, // yanda ve biraz geride
+        { x: own.x + cs * 7, y: own.y + s.dir * (10 + s.tac.tempo * 2) }, // çaprazda ileride
+      ];
+      if (odp > 0.55 && Math.abs(own.x - HW) < 16) spots.push({ x: own.x - cs * 14, y: own.y + s.dir * 4 }); // kanada açılan seçenek
+      const used = new Set([own]);
+      for (const sp of spots) {
+        sp.x = clamp(sp.x, 3, W - 3);
+        if (this.dep(s, sp.y) > offLine) sp.y = this.wy(s, offLine - 0.01);
+        let best = null, bd = 22;
+        for (const p of s.pl) {
+          if (used.has(p) || p.role === 'GK' || p.run > 0 || p.role === 'CB') continue;
+          const dd = hyp(p.tx - sp.x, p.ty - sp.y);
+          if (dd < bd) { bd = dd; best = p; }
+        }
+        if (!best) continue;
+        used.add(best);
+        const w = 0.7;
+        best.tx = best.tx * (1 - w) + sp.x * w; best.ty = best.ty * (1 - w) + sp.y * w; best.urg = Math.max(best.urg, 0.9);
       }
     }
 

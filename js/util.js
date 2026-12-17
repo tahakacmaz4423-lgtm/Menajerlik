@@ -23,6 +23,21 @@
     return h >>> 0;
   };
 
+  // oyuncu adının soyadı kısmı (anlatım için)
+  KM.short = (n) => { const a = String(n).split(' '); return a.length > 1 ? a.slice(1).join(' ') : String(n); };
+  // Türkçe ek: ünlü uyumuna göre özel ada kesme işaretiyle ek getirir (e: yönelme, i: belirtme, in: ilgi, de: bulunma)
+  KM.ek = function (w, t) {
+    let low = String(w).toLocaleLowerCase('tr').replace(/[éèêëä]/g, 'e').replace(/[áàâãå]/g, 'a').replace(/[íìîï]/g, 'i').replace(/[óòôõø]/g, 'o').replace(/[úùû]/g, 'u');
+    if (/([^aeıiouöü]|e)y$/.test(low)) low = low.slice(0, -1) + 'i'; // Coulibaly, Rooney: sonda okunan y
+    const vs = low.match(/[aeıiouöü]/g);
+    const v = vs ? vs[vs.length - 1] : 'e';
+    const back = 'aıou'.includes(v);
+    const e2 = back ? 'a' : 'e';
+    const i4 = v === 'a' || v === 'ı' ? 'ı' : v === 'o' || v === 'u' ? 'u' : v === 'ö' || v === 'ü' ? 'ü' : 'i';
+    const last = low.slice(-1), endV = /[aeıiouöü]/.test(last);
+    const sfx = t === 'e' ? (endV ? 'y' : '') + e2 : t === 'i' ? (endV ? 'y' : '') + i4 : t === 'in' ? (endV ? 'n' : '') + i4 + 'n' : ('fstkçşhp'.includes(last) ? 't' : 'd') + e2;
+    return w + "'" + sfx;
+  };
   KM.clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   KM.rint = (r, a, b) => a + Math.floor(r() * (b - a + 1));
   KM.pick = (r, arr) => arr[Math.floor(r() * arr.length)];

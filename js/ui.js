@@ -963,6 +963,9 @@
       <div class="card"><h3>Maç ayarları</h3>
         <label class="mute" style="font-size:13px">Varsayılan maç hızı</label>
         <div class="seg" style="margin:6px 0 12px">${[1, 2, 4].map((v) => `<button class="${S.settings.speed === v ? 'on' : ''}" data-act="setspeed" data-v="${v}">${v}x</button>`).join('')}</div>
+        <label class="mute" style="font-size:13px">Maç görünümü</label>
+        <div class="seg" style="margin:6px 0 4px">${VIEWS.map(([k, l]) => `<button class="${viewMode() === k ? 'on' : ''}" data-act="setview" data-v="${k}">${l}</button>`).join('')}</div>
+        <p class="hint" style="margin:0 0 12px">Önemli anlar: maç spiker anlatımıyla akar; pozisyon, korner, penaltı ve tehlikeli serbest vuruşlarda saha 2D açılır ve hücum baştan izlenir.</p>
         <label class="row" style="font-size:15px"><input type="checkbox" id="autosub" ${S.settings.autoSub ? 'checked' : ''} style="width:22px;height:22px"> Yorulan oyuncuları otomatik değiştir</label></div>
       <div class="card"><h3>Geçmiş sezonlar</h3>${hist.length ? `<table><thead><tr><th class="l">Sezon</th><th>Sıra</th><th class="l">Şampiyon</th><th>Hedef</th></tr></thead><tbody>${hist.map((h) => `<tr><td class="l">${h.season}/${String(h.season + 1).slice(2)}</td><td>${h.userPos}.</td><td class="l">${esc(team(h.champion).name)}</td><td>${h.met ? '<span style="color:var(--win)">Başarılı</span>' : '<span style="color:var(--loss)">Olmadı</span>'}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">İlk sezonun devam ediyor.</div>'}</div>
       <div class="card"><h3>Oyun hakkında</h3><p class="hint" style="margin-top:0">${S.data ? `Kadrolar 2026/27 sezonu Wikipedia kadro listelerinden alınmıştır (${esc(S.leagueName)}, veri tarihi: ${esc((KM.DATA.leagues.find((l) => l.id === S.league) || {}).dataDate || '')}). Doğum tarihi, uyruk, boy ve forma numarası kaynaktan gelir; güç, potansiyel, özellikler, değer ve maaş oyun için yapılmış tahminlerdir.` : 'Bu kariyer eski veri sürümüyle başlatıldı (2025-26 kadroları, kurgusal tamamlayıcı oyuncular). Yeni kadroları kullanmak için yeni kariyer başlat.'} Kulüp logoları yerine özgün armalar kullanılır.</p>
@@ -982,8 +985,9 @@
   function startMatch() {
     const { fx, us } = prepareWeek();
     const [hs, as] = KM.matchSides(S, fx);
-    const m = new KM.Match(hs, as, { userSide: us, autoSub: S.settings.autoSub });
-    live = { m, fx, us, speed: S.settings.speed, paused: false, acc: 0, last: 0, raf: 0, feedN: -1, done: false, base: { ...m.sides[us].tac } };
+    const m = new KM.Match(hs, as, { userSide: us, autoSub: S.settings.autoSub, narrate: true });
+    live = { m, fx, us, speed: S.settings.speed, paused: false, acc: 0, last: 0, raf: 0, feedN: -1, done: false, base: { ...m.sides[us].tac },
+      view: viewMode(), tape: new KM.Tape(m), disp: 0, wins: [], mk: 0, win: null, banner: null, castK: '' };
     renderMatch();
   }
 
@@ -1002,7 +1006,9 @@
     const H = team(h.id), A = team(a.id);
     app.innerHTML = `<section class="match">
       <div class="sb"><div class="tm">${badge(H, 26)}<span>${esc(H.short)}</span></div><div class="sc"><b id="score">0 - 0</b><span id="clock">1'</span></div><div class="tm r"><span>${esc(A.short)}</span>${badge(A, 26)}</div></div>
-      <div class="pitchwrap"><canvas id="pitch"></canvas><div class="carrier" id="carrier"></div></div>
+      <div class="pitchwrap"><canvas id="pitch"></canvas><div class="carrier" id="carrier"></div>
+        <div class="vbar"><div class="seg" role="group" aria-label="Görünüm">${VIEWS.map(([k, l]) => `<button class="${L.view === k ? 'on' : ''}" data-act="mview" data-v="${k}">${l}</button>`).join('')}</div><button class="btn" id="mhl" data-act="mhl" hidden>Atla</button></div>
+        <div class="cast" id="cast" aria-live="polite"></div></div>
       <div class="ctrl">
         <div class="seg" role="group" aria-label="Maç hızı"><button data-act="mpause" id="mpause" aria-label="Durdur">❚❚</button>${[1, 2, 4, 8].map((v) => `<button class="${L.speed === v ? 'on' : ''}" data-act="mspeed" data-v="${v}">${v}x</button>`).join('')}</div>
         <button class="btn" data-act="msubs">Değişiklik</button><button class="btn" data-act="mtac">Taktik</button><button class="btn" data-act="mskip">Sonuç</button>
@@ -1015,38 +1021,94 @@
     L.raf = requestAnimationFrame(loop);
   }
 
+  // ---------- canlı yayın: motor ekranın ~10 sn önünde koşar, ekran kayıttan oynatılır ----------
+  const VIEWS = [['key', 'Önemli anlar'], ['full', 'Tüm maç']];
+  const viewMode = () => (S && S.settings.view) || 'key';
+  const LA = 10; // motorun ekrandan önde olduğu süre (maç saniyesi)
+  const TEXT_RATE = { 1: 3, 2: 4, 4: 6, 8: 10 }; // anlatım sırasında akış hızı
+  const HL_TXT = { corner: 'KORNER', pen: 'PENALTI', fk: 'SERBEST VURUŞ' };
+  function ingestMarks(L) {
+    const ms = L.m.marks;
+    while (L.mk < ms.length) {
+      const k = ms[L.mk++], w = L.wins[L.wins.length - 1];
+      if (w && k.from <= w.to + 1.5) { w.to = Math.max(w.to, k.to); if (k.from < w.from && k.from > L.disp) w.from = k.from; }
+      else L.wins.push({ from: Math.max(k.from, L.disp), to: k.to, kind: k.kind });
+    }
+    while (L.wins.length && L.wins[0].to < L.disp - 1) L.wins.shift();
+  }
+  function curWin(L, t) { for (const w of L.wins) if (t >= w.from && t < w.to) return w; return null; }
+  function nextWin(L, t) { for (const w of L.wins) if (w.from > t) return w; return null; }
+  function runAhead(L, until) {
+    const m = L.m;
+    let n = 0;
+    while (!m.over && m.t < until && n < 3000) { m.step(); L.tape.rec(); n++; }
+    ingestMarks(L);
+  }
+
   function loop(ts) {
     const L = live;
     if (!L || !L.rd) return;
     const dt = Math.min(0.1, (ts - (L.last || ts)) / 1000);
     L.last = ts;
-    if (!L.paused && !L.m.over) {
-      L.acc += dt * L.speed;
-      let n = 0;
-      while (L.acc >= KM.DT && n < 400) { L.m.step(); L.acc -= KM.DT; n++; if (L.m.over) break; }
+    const m = L.m;
+    if (!L.paused && !L.done) {
+      runAhead(L, L.disp + LA);
+      const key = L.view === 'key';
+      let w = curWin(L, L.disp);
+      const rate = !key || w ? L.speed : TEXT_RATE[L.speed] || 4;
+      let nd = L.disp + dt * rate;
+      runAhead(L, nd + LA);
+      if (key && !w) { const nx = nextWin(L, L.disp); if (nx && nd > nx.from) nd = nx.from; }
+      L.disp = Math.min(nd, m.t);
+      if (m.over && L.disp >= m.t - 1e-6) { L.done = true; setTimeout(fullTime, 1400); }
     }
-    L.rd.draw(L.m.over || L.paused ? 1 : Math.min(1, L.acc / KM.DT));
-    hud();
-    if (L.m.over && !L.done) { L.done = true; setTimeout(fullTime, 1200); }
+    const w = L.view === 'key' ? curWin(L, L.disp) : null;
+    if (w !== L.win) {
+      L.win = w;
+      if (w) L.banner = { text: HL_TXT[w.kind] || 'TEHLİKELİ ATAK', t0: ts };
+      const hb = document.getElementById('mhl');
+      if (hb) hb.hidden = !w;
+    }
+    const mode = L.view === 'full' || w ? '2d' : 'radar';
+    let ban = null;
+    if (L.banner && mode === '2d') { const e = (ts - L.banner.t0) / 1000; ban = { text: L.banner.text, a: e < 1.1 ? 1 : Math.max(0, 1 - (e - 1.1) / 0.4) }; if (ban.a <= 0) L.banner = null; }
+    const [f0, f1, al] = L.tape.at(L.disp);
+    L.rd.drawFrame(f0, f1, al, mode, ban);
+    hud(f0, mode);
     L.raf = requestAnimationFrame(loop);
   }
 
-  function hud() {
-    const m = live.m;
+  function hud(f, mode) {
+    const L = live, m = L.m;
     const sc = document.getElementById('score');
     if (!sc) return;
-    sc.textContent = `${m.sides[0].goals} - ${m.sides[1].goals}`;
-    document.getElementById('clock').textContent = m.over ? 'MS' : m.half === 2 && m.minute() <= 46 && m.pause > 0 && m.htPause ? 'İY' : m.minute() + "'";
-    const own = m.ball.owner;
-    document.getElementById('carrier').textContent = own ? `${own.num} · ${own.name}` : '';
-    document.getElementById('carrier').style.visibility = own ? 'visible' : 'hidden';
+    sc.textContent = `${f.g0} - ${f.g1}`;
+    document.getElementById('clock').textContent = L.done ? 'MS' : f.clk;
+    const own = f.own >= 0 && mode === '2d' ? f.ros[f.own] : null;
+    const ce = document.getElementById('carrier');
+    ce.textContent = own ? `${own.num} · ${own.name}` : '';
+    ce.style.visibility = own ? 'visible' : 'hidden';
     const pb = document.getElementById('mpause');
-    pb.textContent = live.paused ? '▶' : '❚❚';
-    pb.classList.toggle('on', live.paused);
-    if (m.feed.length !== live.feedN) {
-      live.feedN = m.feed.length;
-      const f = m.feed.slice(-20).reverse();
-      document.getElementById('feed').innerHTML = f.map((x) => `<div class="${x.kind}"><b>${x.min}'</b>${esc(x.text)}</div>`).join('') || '<div class="mute">Maç başlıyor…</div>';
+    pb.textContent = L.paused ? '▶' : '❚❚';
+    pb.classList.toggle('on', L.paused);
+    const t = L.disp;
+    let n = 0;
+    while (n < m.feed.length && m.feed[n].t <= t) n++;
+    const fk = n + ':' + (n ? m.feed[n - 1].t : 0);
+    if (fk !== L.feedK) {
+      L.feedK = fk;
+      const f2 = m.feed.slice(Math.max(0, n - 20), n).reverse();
+      document.getElementById('feed').innerHTML = f2.map((x) => `<div class="${x.kind}"><b>${x.min}'</b>${esc(x.text)}</div>`).join('') || '<div class="mute">Maç başlıyor…</div>';
+    }
+    // spiker: son iki satır (oyun akışı ve olaylar birlikte)
+    const pick = (arr) => { const out = []; for (let i = arr.length - 1; i >= 0 && out.length < 2; i--) if (arr[i].t <= t) out.push(arr[i]); return out; };
+    const lines = pick(m.pbp).concat(pick(m.feed)).sort((a, b) => b.t - a.t).slice(0, 2);
+    const ck = mode + (lines[0] ? lines[0].t + lines[0].text : '');
+    if (ck !== L.castK) {
+      L.castK = ck;
+      const cast = document.getElementById('cast');
+      cast.className = 'cast ' + (mode === 'radar' ? 'big' : 'small');
+      cast.innerHTML = lines.map((x, i) => `<div class="${i ? 'old' : 'now'} ${x.kind || ''}"><b>${x.min}'</b>${esc(x.text)}</div>`).join('');
     }
   }
 
@@ -1073,7 +1135,8 @@
     const notes = KM.liveNotes(m, L.us);
     const seg = (x) => `<div class="tins"><div class="tl"><b>${x.n}</b><span>${x.o[T[x.k]]}</span></div><div class="seg ${x.o.length > 3 ? 'sm' : ''}">${x.o.map((l, i) => `<button class="${T[x.k] === i ? 'on' : ''}" data-act="mtacset" data-k="${x.k}" data-v="${i}">${l}</button>`).join('')}</div></div>`;
     const changed = KM.TAC.some((x) => T[x.k] !== L.base[x.k]);
-    modal(`<h2>Taktik</h2><p class="mute" style="margin:0 0 10px">${esc(s.short)} ${s.goals} - ${o.goals} ${esc(o.short)} · ${m.minute()}. dakika</p>
+    const [fr] = L.tape.at(L.disp), sg = [fr.g0, fr.g1];
+    modal(`<h2>Taktik</h2><p class="mute" style="margin:0 0 10px">${esc(s.short)} ${sg[s.i]} - ${sg[o.i]} ${esc(o.short)} · ${fr.min}. dakika</p>
       <div class="cmp">${cmpRow('Topla oynama', a.poss, bb.poss, true)}${cmpRow('Gol beklentisi', r1(a.xg), r1(bb.xg))}${cmpRow('Şut', a.shots, bb.shots)}${cmpRow('Rakip yarıda top kazanma', a.hiW || 0, bb.hiW || 0)}</div>
       ${KM.zones(a).n >= 2 ? `<div class="sec-h" style="margin-top:10px"><h3>Atak yönümüz</h3></div>${zoneBar(KM.zones(a))}` : ''}
       <div class="tipbox"><small>Yardımcı antrenör</small>${notes.map((x) => `<p style="margin:4px 0 0">${esc(x)}</p>`).join('')}</div>
@@ -1082,7 +1145,7 @@
       <div class="sec-h" style="margin-top:14px"><h3>Diziliş</h3></div>
       <div class="chips">${Object.keys(KM.FORMATIONS).map((f) => `<button class="chip ${s.formation === f ? 'on' : ''}" data-act="mform" data-f="${f}">${f}</button>`).join('')}</div>
       <details class="clauses" style="margin-top:12px"><summary>Tüm talimatlar</summary>${KM.TAC.map(seg).join('')}</details>
-      <p class="hint">Maç içindeki değişiklikler yalnızca bu maç için geçerli; kayıtlı taktiğin değişmez.</p>
+      <p class="hint">Maç içindeki değişiklikler yalnızca bu maç için geçerli; kayıtlı taktiğin değişmez. Talimatların sahaya yansıması bir iki dakika sürer.</p>
       <div class="acts"><button class="btn pri" data-act="mresume">Maça dön</button></div>`);
   }
 
@@ -1399,8 +1462,11 @@
     },
     train: (d) => { S.training = d.k; save(); hub(); },
     setspeed: (d) => { S.settings.speed = +d.v; save(); hub(); },
+    setview: (d) => { S.settings.view = d.v; save(); if (live && !live.done) { live.view = d.v; document.querySelectorAll('[data-act=mview]').forEach((b) => b.classList.toggle('on', b.dataset.v === d.v)); } else hub(); },
+    mview: (d) => { live.view = d.v; S.settings.view = d.v; save(); document.querySelectorAll('[data-act=mview]').forEach((b) => b.classList.toggle('on', b.dataset.v === d.v)); },
+    mhl: () => { const w = curWin(live, live.disp); if (w) { live.disp = Math.min(w.to, live.m.t); live.skipTo = w.to; } },
     reset: () => confirmBox('Yeni kariyer', 'Mevcut kariyerin silinecek. Emin misin?', 'Sil ve baştan başla', () => { KM.wipe(); S = null; closeModal(); pickTeam(); }, true),
-    close: () => { closeModal(); if (live && !live.m.over && !live.quick) live.paused = false; },
+    close: () => { closeModal(); if (live && !live.done && !live.quick) live.paused = false; },
     'confirm-ok': () => { const f = pendingOk; pendingOk = null; if (f) f(); },
     // maç
     mpause: () => { live.paused = !live.paused; },
@@ -1443,14 +1509,14 @@
   document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-act]');
     if (!el) {
-      if (e.target === modalEl && !(live && live.m.over)) H.close();
+      if (e.target === modalEl && !(live && live.done)) H.close();
       return;
     }
     const f = H[el.dataset.act];
     if (f) f(el.dataset, e);
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !modalEl.hidden && !(live && live.m.over)) H.close();
+    if (e.key === 'Escape' && !modalEl.hidden && !(live && live.done)) H.close();
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('div[data-act], tr[data-act]')) { e.preventDefault(); e.target.click(); }
   });
   document.addEventListener('input', (e) => {
@@ -1479,7 +1545,7 @@
       if (demo && demo.rd) demo.rd.resize();
     }, 120);
   });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && live && !live.m.over) live.paused = true; });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && live && !live.done) live.paused = true; });
 
   // ---------- başlangıç ----------
   const hot = globalThis.claude && globalThis.claude.hot;
