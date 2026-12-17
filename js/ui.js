@@ -16,7 +16,8 @@
   let live = null; // canlı maç
   let demo = null; // giriş ekranı arka plan maçı
   let tf = { q: '', pos: 'ALL', max: 0, lg: 'ALL' };
-  let nv = { pid: null, amt: null, y: null, last: null, sh: null, d: null }; // pazarlık penceresi durumu
+  let nv = { pid: null, amt: null, y: null, last: null, sh: null, d: null, cl: null, so: 0 }; // pazarlık penceresi durumu
+  let sf = { lg: 'ALL', pos: 'ALL', age: 0, bud: 1 }; // gözlemci taraması
   let warned = false;
 
   const MEN = ['Savunma', 'Dengeli', 'Hücum'];
@@ -81,6 +82,8 @@
   };
   const ovrCls = (v) => (v >= 80 ? 'o1' : v >= 73 ? 'o2' : v >= 66 ? 'o3' : '');
   const ovr = (v) => `<span class="ovr ${ovrCls(v)}">${v}</span>`;
+  // Başka kulübün oyuncusu: gözlemci bilgisine göre kesin güç ya da tahmin
+  const estOvr = (p) => { const e = KM.est(S, p); return e.exact ? ovr(p.ovr) : `<span class="ovr est ${ovrCls(Math.round(e.mid))}" title="Tahmini ${e.lo}–${e.hi}">~${Math.round(e.mid)}</span>`; };
   const pos = (p) => `<span class="pos ${KM.POS_GROUP[p]}">${KM.POS_TR[p]}</span>`;
   const condColor = (c) => (c >= 85 ? 'var(--win)' : c >= 70 ? 'var(--draw)' : 'var(--loss)');
   const bar = (v, color) => `<span class="bar"><i style="width:${Math.max(0, Math.min(100, v))}%;background:${color || condColor(v)}"></i></span>`;
@@ -346,6 +349,7 @@
   const mailFrom = (n) => {
     const f = n.from || (BOARD_T.includes(n.title) ? 'board' : 'asst');
     if (f === 'board') return { k: 'board', n: 'Yönetim kurulu', r: 'Kulüp yönetimi', ini: 'YK' };
+    if (f === 'scout') { const nm = n.sn || 'Gözlemci'; return { k: 'scout', n: nm, r: 'Gözlemci', ini: nm.split(' ').map((x) => x[0]).slice(0, 2).join('') }; }
     const nm = (S.staff && S.staff.asst.n) || 'Yardımcı antrenör';
     return { k: 'asst', n: nm, r: 'Yardımcı antrenör', ini: nm.split(' ').map((x) => x[0]).slice(0, 2).join('') };
   };
@@ -358,7 +362,7 @@
     return 'info';
   };
   const TYPE_TR = { analysis: 'Rakip analizi', injury: 'Sakatlık', recovery: 'Sağlık', offer: 'Teklif', transfer: 'Transfer', loan: 'Kiralık', scout: 'Gözlemci', youth: 'Altyapı', contract: 'Sözleşme', result: 'Maç raporu', training: 'Antrenman', board: 'Yönetim', hello: 'Tanışma', info: 'Bilgi' };
-  const MAIL_F = [['all', 'Tümü'], ['unread', 'Okunmamış'], ['analysis', 'Rakip analizi'], ['injury', 'Sakatlık'], ['offer', 'Transfer']];
+  const MAIL_F = [['all', 'Tümü'], ['unread', 'Okunmamış'], ['analysis', 'Rakip analizi'], ['injury', 'Sakatlık'], ['offer', 'Transfer'], ['scout', 'Gözlemci']];
   const avatar = (f) => `<span class="ava ${f.k}" aria-hidden="true">${esc(f.ini)}</span>`;
   const mailRow = (n) => {
     const f = mailFrom(n);
@@ -369,7 +373,7 @@
     if (mailOpen) return mailView(S.news.find((n) => n.id === mailOpen));
     let list = S.news;
     if (mailF === 'unread') list = list.filter((n) => !n.read);
-    else if (mailF === 'offer') list = list.filter((n) => ['offer', 'transfer', 'loan', 'scout', 'contract'].includes(mailType(n)));
+    else if (mailF === 'offer') list = list.filter((n) => ['offer', 'transfer', 'loan', 'contract'].includes(mailType(n)));
     else if (mailF === 'injury') list = list.filter((n) => ['injury', 'recovery'].includes(mailType(n)));
     else if (mailF !== 'all') list = list.filter((n) => mailType(n) === mailF);
     const unread = S.news.filter((n) => !n.read).length;
@@ -391,6 +395,8 @@
       acts = o ? `<button class="btn pri" data-act="offer" data-id="${o.id}">Teklifi incele · ${o.k === 'loan' ? 'kiralık' : money(o.fee)}</button>` : '<p class="hint">Bu teklif artık geçerli değil.</p>';
     } else if (ty === 'injury' || ty === 'recovery') acts = `<button class="btn" data-act="tab" data-tab="squad">Kadroya git</button>`;
     else if (ty === 'contract' || ty === 'loan') acts = `<button class="btn" data-act="gotr" data-k="sell">Kadroma git</button>`;
+    else if (ty === 'scout' && n.data && n.data.k === 'p') { extra = scoutCard(n.data); acts = S.players[n.data.pid] ? `<button class="btn pri" data-act="player" data-id="${n.data.pid}">Oyuncu kartı</button>` : '<p class="hint">Oyuncu artık oyunda yok.</p>'; }
+    else if (ty === 'scout' && n.data && n.data.k === 's') { extra = searchCard(n.data); acts = `<button class="btn" data-act="gotr" data-k="scout">Gözlemci ağına git</button>`; }
     else if (ty === 'scout' || ty === 'transfer') acts = `<button class="btn" data-act="gotr" data-k="buy">Oyuncu ara</button>`;
     else if (ty === 'result') acts = `<button class="btn" data-act="golig" data-k="fix">Fikstüre git</button>`;
     return `<button class="link back" data-act="mback">${ic('back', 'ico')} Gelen kutusu</button>
@@ -406,6 +412,22 @@
     const tot = x + y || 1;
     return `<div><b>${x}${pct ? '%' : ''}</b><span class="mid">${lbl}<span class="dual"><i style="width:${(x / tot) * 100}%"></i><i style="width:${(y / tot) * 100}%"></i></span></span><b>${y}${pct ? '%' : ''}</b></div>`;
   };
+  function scoutCard(d) {
+    const t = d.tm === KM.FA ? KM.FA_TEAM : team(d.tm);
+    const keys = d.attrs;
+    return `<div class="anl"><div class="row" style="gap:10px;margin-bottom:10px">${badge(t, 30)}<div class="grow"><b>${esc(d.n)}</b><div class="mute" style="font-size:13px">${KM.POS_LONG[d.pos]} · ${d.age} yaş · ${esc(t.name)}</div></div><span class="grade g${d.g}">${d.g}</span></div>
+      <div class="attrs">${keys.map(([k, v]) => `<div><span>${KM.ATTR_TR[k]}<b>${v}</b></span>${bar(v, v >= 80 ? 'var(--acc)' : v >= 70 ? 'var(--win)' : v >= 60 ? 'var(--draw)' : 'var(--loss)')}</div>`).join('')}</div>
+      <div class="kgrid" style="margin-top:10px"><div><small>Güç</small><b>${d.ovr}</b></div><div><small>Potansiyel</small><b>${d.pot ? `${d.pot.lo}–${d.pot.hi}` : 'Gelişimini tamamlamış'}</b></div>
+      <div><small>${d.price ? 'İstenen bonservis' : 'Bonservis'}</small><b>${d.price ? money(d.price) : 'Bedelsiz'}</b></div><div><small>Tahmini maaş talebi</small><b>${money(d.wage)}/yıl</b></div>
+      ${d.end != null ? `<div><small>Sözleşme</small><b>Haz ${d.end + 1}</b></div>` : ''}${d.rc ? `<div><small>Serbest kalma bedeli</small><b>${money(d.rc)}</b></div>` : ''}
+      <div><small>Bu sezon</small><b>${d.s.app} maç · ${d.s.g} gol</b></div><div><small>Ortalama puan</small><b>${d.s.rt || '–'}</b></div></div></div>`;
+  }
+  function searchCard(d) {
+    const ps = d.list.map((id) => S.players[id]).filter(Boolean);
+    if (!ps.length) return '';
+    return `<div class="panel" style="margin-top:12px"><div class="plist" style="padding:4px 8px">${ps.map((p) => `<button class="pl" data-act="player" data-id="${p.id}"><span class="num">${badge(team(p.tm), 22)}</span>${pos(p.pos)}<span class="nm"><b>${esc(p.n)}</b><small>${p.age} yaş · ${esc(p.tm === KM.FA ? 'Serbest' : team(p.tm).short)} · ${KM.estText(S, p)}</small></span>${estOvr(p)}<span class="price">${p.tm === KM.FA ? 'Bedelsiz' : money(KM.askingPrice(S, p))}</span></button>`).join('')}</div></div>`;
+  }
+
   function analysisCard(d) {
     const u = userT(), o = team(d.opp);
     const one = (v) => (Math.round(v * 10) / 10).toFixed(1);
@@ -586,12 +608,13 @@
     const t = userT();
     const bill = KM.wageBill(S, t), cap = KM.wageCap(S, t);
     return `<div class="card fin"><div class="kv" style="margin-top:0"><div><b>${money(t.budget)}</b><span>Transfer bütçesi</span></div><div><b>${money(bill)}</b><span>Yıllık maaşlar</span></div><div><b>${money(cap)}</b><span>Maaş limiti</span></div></div>
-      <div class="wbar" aria-label="Maaş bütçesi kullanımı">${bar((bill / cap) * 100, bill > cap * 0.95 ? 'var(--loss)' : bill > cap * 0.85 ? 'var(--draw)' : 'var(--acc)')}<small>Maaş limitinde kalan: <b>${money(Math.max(0, cap - bill))}/yıl</b></small></div></div>`;
+      <div class="wbar" aria-label="Maaş bütçesi kullanımı">${bar((bill / cap) * 100, bill > cap * 0.95 ? 'var(--loss)' : bill > cap * 0.85 ? 'var(--draw)' : 'var(--acc)')}<small>Maaş limitinde kalan: <b>${money(Math.max(0, cap - bill))}/yıl</b>${S.mkt.mpPaid ? ` · Bu sezon ödenen maç primleri: <b>${money(S.mkt.mpPaid)}</b>` : ''}</small></div></div>`;
   }
 
   function transferTab() {
     const nOff = S.mkt.offers.length, nNeg = Object.keys(S.mkt.neg).length;
-    const segs = [['buy', 'Oyuncu ara'], ['offers', `Teklifler${nOff + nNeg ? ` (${nOff + nNeg})` : ''}`], ['sell', 'Kadrom']];
+    const busy = S.sc ? S.sc.scouts.filter((x) => x.job).length : 0;
+    const segs = [['buy', 'Pazar'], ['offers', `Teklifler${nOff + nNeg ? ` (${nOff + nNeg})` : ''}`], ['scout', 'Gözlemci'], ['sell', 'Kadrom']];
     const head = `<div class="seg" style="margin-bottom:12px">${segs.map(([k, l]) => `<button class="${sub.transfer === k ? 'on' : ''}" data-act="tsub" data-k="${k}">${l}</button>`).join('')}</div>`;
     const t = userT();
     if (sub.transfer === 'sell') {
@@ -600,6 +623,7 @@
       const outHtml = out.length ? `<div class="card" style="padding:8px 10px"><div class="plist"><div class="grp"><span>KİRALIKTAKİ OYUNCULARIN</span><span>${out.length}</span></div>${out.map((p) => `<button class="pl" data-act="player" data-id="${p.id}"><span class="num">${badge(team(p.tm), 22)}</span>${pos(p.pos)}<span class="nm"><b>${esc(p.n)}</b><small>${esc(team(p.tm).short)} · ${p.s.app} maç · ${p.s.g} gol</small></span>${ovr(p.ovr)}<span class="info" aria-hidden="true">›</span></button>`).join('')}</div></div>` : '';
       return head + finCard() + `<div class="card" style="padding:8px 10px"><p class="hint" style="margin:4px 4px 8px">Oyuncuya dokun: sözleşme yenile, transfer ya da kiralık listesine koy, sözleşmeyi feshet. Listedeki oyunculara teklifler kendiliğinden gelir. Kadronda ${t.pl.length} oyuncu var.</p><div class="plist">${ps.map((p) => `<button class="pl" data-act="player" data-id="${p.id}"><span class="num">${p.num}</span>${pos(p.pos)}<span class="nm"><b>${esc(p.n)}</b><small><span>${p.age} yaş · ${money(KM.ct(S, p).w)}${p.ln ? '' : KM.seasonsLeft(S, p) <= 0 ? ` · <span class="neg-c">${KM.ctShort(S, p)}</span>` : ` · ${KM.ctShort(S, p)}`}</span>${listTags(p)}</small></span>${ovr(p.ovr)}<span class="info" aria-hidden="true">›</span></button>`).join('')}</div></div>${outHtml}`;
     }
+    if (sub.transfer === 'scout') return head + scoutTab();
     if (sub.transfer === 'offers') {
       const offs = S.mkt.offers.map((o) => {
         const p = S.players[o.pid], b = team(o.from);
@@ -610,7 +634,7 @@
         return `<button class="trow offer" data-act="neg" data-id="${pid}">${badge(team(p.tm), 30)}<span class="nm"><b>${esc(p.n)}</b><small>${negStage(n)}</small></span><span class="price">${n.k === 'loan' ? `Maaş ${pct(n.need.sh)}` : n.st === 'club' ? money(n.ask) : money(KM.demandFor(n, n.y.ideal)) + '/yıl'}</span></button>`;
       }).join('');
       return head + `<div class="sec"><div class="sec-h"><h3>Gelen teklifler</h3></div><div class="panel">${offs || '<div class="empty">Şu an oyuncuların için bekleyen teklif yok. Satmak ya da kiralamak istediğin oyuncuyu Kadrom bölümünden listeye koyarsan teklifler daha sık gelir.</div>'}</div></div>
-        <div class="sec"><div class="sec-h"><h3>Süren görüşmeler</h3></div><div class="panel">${negs || '<div class="empty">Süren görüşme yok. Oyuncu ara bölümünden bir oyuncu seçip teklif yap.</div>'}</div></div>`;
+        <div class="sec"><div class="sec-h"><h3>Süren görüşmeler</h3></div><div class="panel">${negs || '<div class="empty">Süren görüşme yok. Pazar bölümünden bir oyuncu seçip teklif yap.</div>'}</div></div>`;
     }
     const posOpts = ['ALL', ...KM.POS];
     const lgs = [['ALL', 'Tümü'], ...S.world.map((w) => [w.id, w.name]), ['FA', 'Serbest']];
@@ -623,7 +647,8 @@
       list = list.filter((p) => p.n.toLocaleLowerCase('tr').includes(q) || team(p.tm).name.toLocaleLowerCase('tr').includes(q));
     }
     if (tf.max) list = list.filter((p) => KM.askingPrice(S, p) <= t.budget);
-    list.sort((a, b) => b.ovr - a.ovr || a.age - b.age);
+    const mid = new Map(list.map((p) => [p.id, KM.est(S, p).mid]));
+    list.sort((a, b) => mid.get(b.id) - mid.get(a.id) || a.age - b.age);
     const total = list.length;
     list = list.slice(0, 60);
     return head + `<div class="card">
@@ -631,8 +656,34 @@
         <div class="chips" style="margin-top:10px">${lgs.map(([k, l]) => `<button class="chip ${tf.lg === k ? 'on' : ''}" data-act="tlg" data-k="${k}">${esc(l)}</button>`).join('')}</div>
         <div class="chips" style="margin-top:8px">${posOpts.map((p) => `<button class="chip ${tf.pos === p ? 'on' : ''}" data-act="tpos" data-p="${p}">${p === 'ALL' ? 'Tüm mevkiler' : KM.POS_TR[p]}</button>`).join('')}</div>
         <label class="row" style="margin-top:10px;font-size:14px;color:var(--mute)"><input type="checkbox" id="tmax" ${tf.max ? 'checked' : ''} style="width:20px;height:20px"> Sadece bütçeme uyanlar (${money(t.budget)})</label></div>
-      <div class="card" style="padding:8px 10px"><div class="plist">${list.map((p) => `<button class="pl" data-act="player" data-id="${p.id}"><span class="num">${badge(team(p.tm), 22)}</span>${pos(p.pos)}<span class="nm"><b>${esc(p.n)}</b><small>${p.age} yaş · ${esc(p.tm === KM.FA ? 'Serbest' : team(p.tm).short)}${S.mkt.neg[p.id] ? ' · <span class="tag y">Görüşmede</span>' : p.ln ? ' <span class="tag">Kiralık</span>' : ''}</small></span>${ovr(p.ovr)}<span class="price">${p.tm === KM.FA ? 'Bedelsiz' : money(KM.askingPrice(S, p))}</span></button>`).join('') || '<div class="empty">Aramana uyan oyuncu yok.</div>'}</div>
-      ${total > 60 ? `<p class="hint" style="text-align:center">${total} oyuncudan en güçlü 60’ı gösteriliyor. Aramayı daralt.</p>` : ''}</div>`;
+      <div class="card" style="padding:8px 10px"><div class="plist">${list.map((p) => `<button class="pl" data-act="player" data-id="${p.id}"><span class="num">${badge(team(p.tm), 22)}</span>${pos(p.pos)}<span class="nm"><b>${esc(p.n)}</b><small>${p.age} yaş · ${esc(p.tm === KM.FA ? 'Serbest' : team(p.tm).short)}${S.mkt.neg[p.id] ? ' · <span class="tag y">Görüşmede</span>' : p.ln ? ' <span class="tag">Kiralık</span>' : ''}</small></span>${estOvr(p)}<span class="price">${p.tm === KM.FA ? 'Bedelsiz' : money(KM.askingPrice(S, p))}</span></button>`).join('') || '<div class="empty">Aramana uyan oyuncu yok.</div>'}</div>
+      ${total > 60 ? `<p class="hint" style="text-align:center">${total} oyuncudan en güçlü görünen 60’ı gösteriliyor. Aramayı daralt.</p>` : ''}<p class="hint" style="text-align:center">“~” işaretli güçler tahmindir. Kesin bilgi için gözlemci gönder.</p></div>`;
+  }
+
+  const CLOSE = '<button class="btn" data-act="close">Kapat</button>';
+  const valTxt = (p) => { const e = KM.est(S, p); return e.exact ? money(KM.value(p)) : '~' + money(KM.value({ ...p, ovr: Math.round(e.mid), pot: Math.round(e.mid) })); };
+  function scoutTab() {
+    const now = S.season * 100 + S.week;
+    const scs = S.sc.scouts.map((x, i) => {
+      const j = x.job;
+      const left = j ? Math.max(1, j.done - now) : 0;
+      const what = !j ? 'Boşta' : j.k === 'p' ? `${left} hafta · ${esc(surname((S.players[j.pid] || {}).n || ''))}` : `${left} hafta · tarama, ${esc(j.f.pos === 'ALL' ? 'tüm mevkiler' : KM.POS_TR[j.f.pos])}`;
+      return `<div class="scrow"><span class="ava scout" aria-hidden="true">${esc(x.n.split(' ').map((w) => w[0]).slice(0, 2).join(''))}</span><span class="nm"><b>${esc(x.n)}</b><small>${what}</small></span><span class="qual" aria-label="Kalite ${x.q}/5">${dots(x.q, 5)}</span>${j ? `<button class="btn sm" data-act="sccancel" data-i="${i}">İptal</button>` : '<span></span>'}</div>`;
+    }).join('');
+    const idle = KM.idleScout(S) >= 0;
+    const lgs = [['ALL', 'Tümü'], ...S.world.map((w) => [w.id, w.name]), ['FA', 'Serbest']];
+    const fl = S.sc.list.map((id) => S.players[id]).filter(Boolean);
+    const reps = S.news.filter((n) => n.from === 'scout').slice(0, 4);
+    return `<div class="card"><h3>Gözlemciler <small>${S.sc.scouts.length} kişi</small></h3><div class="scouts">${scs}</div>
+        <p class="hint">Kalite yüksekse potansiyel tahmini daha dar olur. Oyuncu izleme kendi liginde 1, diğer liglerde 2 hafta sürer.</p></div>
+      <div class="card"><h3>Yeni tarama</h3>
+        <div class="chips">${lgs.map(([k, l]) => `<button class="chip ${sf.lg === k ? 'on' : ''}" data-act="scf" data-k="lg" data-v="${k}">${esc(l)}</button>`).join('')}</div>
+        <div class="chips" style="margin-top:8px">${['ALL', ...KM.POS].map((p) => `<button class="chip ${sf.pos === p ? 'on' : ''}" data-act="scf" data-k="pos" data-v="${p}">${p === 'ALL' ? 'Tüm mevkiler' : KM.POS_TR[p]}</button>`).join('')}</div>
+        <div class="seg" style="margin-top:10px">${[[0, 'Tüm yaşlar'], [25, '25 ve altı'], [21, '21 ve altı']].map(([v, l]) => `<button class="${sf.age === v ? 'on' : ''}" data-act="scf" data-k="age" data-v="${v}">${l}</button>`).join('')}</div>
+        <label class="row" style="margin-top:10px;font-size:14px;color:var(--mute)"><input type="checkbox" id="scbud" ${sf.bud ? 'checked' : ''} style="width:20px;height:20px"> Sadece bütçeme uyanlar</label>
+        <button class="btn pri wide" style="margin-top:12px" data-act="scsearch" ${idle ? '' : 'disabled'}>${idle ? `Taramayı başlat · ${sf.lg === 'ALL' ? 3 : 2} hafta` : 'Boşta gözlemci yok'}</button></div>
+      <div class="sec"><div class="sec-h"><h3>Takip listen</h3></div><div class="panel">${fl.length ? `<div class="plist" style="padding:4px 8px">${fl.map((p) => `<button class="pl" data-act="player" data-id="${p.id}"><span class="num">${badge(team(p.tm), 22)}</span>${pos(p.pos)}<span class="nm"><b>${esc(p.n)}</b><small>${p.age} yaş · ${esc(p.tm === KM.FA ? 'Serbest' : team(p.tm).short)}${KM.know(S, p) >= 2 ? ' · raporlu' : ''}</small></span>${estOvr(p)}<span class="price">${p.tm === KM.FA ? 'Bedelsiz' : money(KM.askingPrice(S, p))}</span></button>`).join('')}</div>` : '<div class="empty">Takip ettiğin oyuncu yok. Oyuncu kartındaki “Takip et” ile ekleyebilirsin.</div>'}</div></div>
+      <div class="sec"><div class="sec-h"><h3>Son raporlar</h3>${reps.length ? '<button class="link" data-act="mfilterGo">Tümü</button>' : ''}</div><div class="panel mails">${reps.map(mailRow).join('') || '<div class="empty">Henüz rapor yok.</div>'}</div></div>`;
   }
 
   function playerCard(id) {
@@ -675,16 +726,33 @@
         + (lc ? `<button class="btn" data-act="loan" data-id="${p.id}" ${lc.ok ? '' : 'disabled'}>Kiralamak için görüş</button>${lc.ok || !c.ok ? '' : `<p class="hint" style="margin:0;text-align:center">${esc(lc.why)}</p>`}` : '')
         + '<button class="btn" data-act="close">Kapat</button>';
     }
-    const potTxt = own && p.age <= 24 ? (p.pot - p.ovr >= 8 ? 'Yüksek' : p.pot - p.ovr >= 3 ? 'Orta' : 'Sınırlı') : null;
-    modal(`<div class="pcard"><div class="big ${ovrCls(p.ovr)}" style="background:${p.ovr >= 80 ? 'var(--acc)' : p.ovr >= 73 ? '#3fb57a' : p.ovr >= 66 ? '#d9a93a' : '#3a463f'}">${p.ovr}</div>
+    const e = KM.est(S, p);
+    const kn = KM.know(S, p);
+    const pe = KM.potEst(S, p);
+    const potTxt = kn === 3 && p.age <= 24 ? (p.pot - p.ovr >= 8 ? 'Yüksek' : p.pot - p.ovr >= 3 ? 'Orta' : 'Sınırlı') : null;
+    const shown = e.exact ? p.ovr : Math.round(e.mid);
+    let scoutActs = '';
+    if (kn < 3) {
+      const job = KM.scoutJobOf(S, p.id);
+      const now = S.season * 100 + S.week;
+      const sb = kn >= 2 ? '' : job ? `<button class="btn" disabled>İzleniyor · ${Math.max(1, job.job.done - now)} hafta</button>` : `<button class="btn" data-act="scout" data-id="${p.id}" ${KM.idleScout(S) >= 0 ? '' : 'disabled'}>${KM.idleScout(S) >= 0 ? 'Gözlemci gönder' : 'Gözlemci yok'}</button>`;
+      const fol = S.sc.list.includes(p.id);
+      scoutActs = `<div class="acts two">${sb || `<button class="btn" disabled>Rapor güncel</button>`}<button class="btn ${fol ? 'on' : ''}" data-act="follow" data-id="${p.id}">${fol ? 'Takipten çık' : 'Takip et'}</button></div>`;
+    }
+    const rcBtn = !own && !fa && ct.rc && !p.ln && !n ? (() => { const c = KM.canPayClause(S, p); return `<button class="btn" data-act="payrc" data-id="${p.id}" ${c.ok ? '' : 'disabled'}>Serbest kalma bedelini öde · ${money(ct.rc)}</button>`; })() : '';
+    const cls = [ct.rc ? `serbest kalma bedeli ${money(ct.rc)}` : '', own && ct.mp ? `maç başı ${money(ct.mp)} prim` : '', own && ct.so ? `sonraki satıştan %${Math.round(ct.so.pc * 100)} pay (${esc(team(ct.so.c).name)})` : ''].filter(Boolean);
+    modal(`<div class="pcard"><div class="big ${ovrCls(shown)}" style="background:${shown >= 80 ? 'var(--acc)' : shown >= 73 ? '#3fb57a' : shown >= 66 ? '#d9a93a' : '#3a463f'}">${e.exact ? p.ovr : `<span class="rng">${e.lo}–${e.hi}</span>`}</div>
       <div><h2>${esc(p.n)}</h2><div class="row" style="flex-wrap:wrap;gap:6px">${pos(p.pos)}<span class="mute">${KM.POS_LONG[p.pos]} · ${p.age} yaş${p.num ? ` · #${p.num}` : ''}</span></div><div class="row" style="margin-top:6px">${badge(t, 20)}<span>${esc(t.name)}</span></div></div></div>
-      <div class="attrs">${keys.map((k) => `<div><span>${KM.ATTR_TR[k]}<b>${a[k]}</b></span>${bar(a[k], a[k] >= 80 ? 'var(--acc)' : a[k] >= 70 ? 'var(--win)' : a[k] >= 60 ? 'var(--draw)' : 'var(--loss)')}</div>`).join('')}</div>
-      <div class="kv"><div><b>${money(KM.value(p))}</b><span>Değer</span></div><div><b>${money(ct.w)}</b><span>Yıllık maaş</span></div><div><b>${fa ? '–' : KM.ctText(S, p)}</b><span>${fa ? 'Sözleşme yok' : 'Sözleşme bitişi'}</span></div><div><b>${p.s.app}</b><span>Maç</span></div><div><b>${p.s.g}</b><span>Gol</span></div><div><b>${avg}</b><span>Ort. puan</span></div></div>
+      ${kn >= 2 ? `<div class="attrs">${keys.map((k) => `<div><span>${KM.ATTR_TR[k]}<b>${a[k]}</b></span>${bar(a[k], a[k] >= 80 ? 'var(--acc)' : a[k] >= 70 ? 'var(--win)' : a[k] >= 60 ? 'var(--draw)' : 'var(--loss)')}</div>`).join('')}</div>`
+        : `<div class="scbox"><b>Tahmini güç ${e.lo}–${e.hi}</b><span>${kn === 1 ? 'Oyuncuyu tanıyoruz ama ayrıntılı rapor yok.' : 'Hakkında bilgimiz az.'} Özellikler ve potansiyel için gözlemci raporu gerekiyor.</span></div>`}
+      <div class="kv"><div><b>${valTxt(p)}</b><span>Değer</span></div><div><b>${money(ct.w)}</b><span>Yıllık maaş</span></div><div><b>${fa ? '–' : KM.ctText(S, p)}</b><span>${fa ? 'Sözleşme yok' : 'Sözleşme bitişi'}</span></div><div><b>${p.s.app}</b><span>Maç</span></div><div><b>${p.s.g}</b><span>Gol</span></div><div><b>${avg}</b><span>Ort. puan</span></div></div>
       ${potTxt ? `<p class="hint">Gelişim potansiyeli: <b>${potTxt}</b></p>` : ''}
+      ${pe ? `<p class="hint">Gözlemci raporuna göre potansiyel: <b>${pe.lo}–${pe.hi}</b></p>` : ''}
+      ${cls.length ? `<p class="hint">Sözleşme maddeleri: ${cls.join(' · ')}.</p>` : ''}
       ${lnInfo}
       ${p.rg ? '<p class="hint">Oyun içinde yetişen genç oyuncu (emekli olan bir oyuncunun yerine geldi).</p>' : p.gen ? '<p class="hint">Kurgusal oyuncu (oyun tarafından üretildi; gerçek kadro bilgisi değil).</p>' : ''}
       <p class="hint">Maaş ve sözleşme bilgileri oyun tahminidir.</p>
-      <div class="acts">${acts}</div>`);
+      <div class="acts">${acts.replace(CLOSE, rcBtn + scoutActs + CLOSE)}</div>`);
   }
 
   // ----- Pazarlık pencereleri -----
@@ -694,7 +762,7 @@
   const dots = (n, max) => `<span class="dots" aria-label="Sabır ${Math.max(0, n)}/${max}">${Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
   const logHtml = (log) => `<div class="neglog">${log.slice(-5).map((l) => `<p class="${l.s}">${esc(l.t)}</p>`).join('')}</div>`;
   const stepper = (val, unit, label) => `<div class="field" style="margin-top:12px"><label for="amt">${label}</label><div class="stepper"><button class="btn" data-act="stp" data-d="-1" aria-label="Azalt">−</button><div class="amt"><input id="amt" inputmode="decimal" autocomplete="off" value="${fmtAmt(val)}"><span>${unit}</span></div><button class="btn" data-act="stp" data-d="1" aria-label="Artır">+</button></div></div>`;
-  const pHead = (p, sub2) => `<div class="row" style="gap:12px;margin-bottom:12px">${badge(team(p.tm), 40)}<div class="grow"><h2 style="margin:0">${esc(p.n)}</h2><div class="mute" style="font-size:13px">${KM.POS_LONG[p.pos]} · ${p.age} yaş · güç ${p.ovr}${sub2 ? ' · ' + sub2 : ''}</div></div></div>`;
+  const pHead = (p, sub2) => `<div class="row" style="gap:12px;margin-bottom:12px">${badge(team(p.tm), 40)}<div class="grow"><h2 style="margin:0">${esc(p.n)}</h2><div class="mute" style="font-size:13px">${KM.POS_LONG[p.pos]} · ${p.age} yaş · güç ${KM.estText(S, p)}${sub2 ? ' · ' + sub2 : ''}</div></div></div>`;
 
   const logEnd = () => { const l = document.querySelector('.neglog'); if (l) l.scrollTop = l.scrollHeight; };
 
@@ -729,22 +797,35 @@
       if (nv.amt == null) nv.amt = KM.niceMoney(Math.min(u.budget, n.ask * 0.7));
       const club = team(n.from);
       body = `${pHead(p, esc(club.name))}
-        <div class="kgrid"><div><small>Kulübün istediği</small><b>${money(n.ask)}</b></div><div><small>Bütçen</small><b>${money(u.budget)}</b></div><div><small>Piyasa değeri</small><b>${money(KM.value(p))}</b></div><div><small>Kulübün sabrı</small><b>${dots(n.pat, 4)}</b></div></div>
+        <div class="kgrid"><div><small>Kulübün istediği</small><b>${money(n.ask)}</b></div><div><small>Bütçen</small><b>${money(u.budget)}</b></div><div><small>Piyasa değeri</small><b>${valTxt(p)}</b></div><div><small>Kulübün sabrı</small><b>${dots(n.pat, 4)}</b></div></div>
         ${n.key ? '<p class="hint">Kulübün en önemli oyuncularından biri; ucuza bırakmazlar.</p>' : ''}
         ${KM.seasonsLeft(S, p) <= 0 ? '<p class="hint">Sözleşmesi bu sezon bitiyor, kulüp pazarlığa daha açık.</p>' : ''}
         ${logHtml(n.log)}${stepper(nv.amt, 'M €', 'Bonservis teklifin')}
+        <div class="field" style="margin-top:12px"><label>Sonraki satıştan pay ver</label><div class="seg">${[0, 0.1, 0.2].map((x) => `<button class="${(nv.so || 0) === x ? 'on' : ''}" data-act="nso" data-v="${x}">${x ? pct(x) : 'Yok'}</button>`).join('')}</div>
+        <small class="mute" style="display:block;margin-top:6px">Oyuncuyu ileride satarsan bedelin bu kadarı ${esc(club.name)} kulübüne gider. Karşılığında kulüp daha düşük bonservise razı olur${KM.soValue(p) > 0.5 ? '; genç ve gelişime açık oyuncuda bu pay daha değerli' : ''}.</small></div>
         <div class="acts"><button class="btn pri" data-act="nsend">Teklif gönder</button><button class="btn" data-act="naccept">İstenen bedeli kabul et · ${money(n.ask)}</button><button class="btn" data-act="ncancel">Görüşmeden çekil</button></div>`;
     } else {
       if (nv.y == null) nv.y = n.y.ideal;
-      const dem = KM.demandFor(n, nv.y);
+      if (!nv.cl) nv.cl = { sb: 0, mp: 0, rc: n.rcMax ? 1 : 0 };
+      const clv = KM.clauseVals(S, pid, nv.y, nv.cl);
+      const dem = KM.demandWith(S, pid, nv.y, clv);
       if (nv.amt == null) nv.amt = KM.niceWage(dem * 0.9);
+      const base = KM.demandFor(n, nv.y);
+      const opt = (k, vals, fmt) => `<div class="seg sm">${vals.map((v, i) => `<button class="${nv.cl[k] === i ? 'on' : ''}" data-act="ncl" data-k="${k}" data-i="${i}">${i ? fmt(i) : 'Yok'}</button>`).join('')}</div>`;
+      const cv = (k, i) => KM.clauseVals(S, pid, nv.y, { [k]: i })[k];
+      const clauses = `<details class="clauses" ${nv.cl.sb || nv.cl.mp || nv.cl.rc || n.rcMax ? 'open' : ''}><summary>Sözleşme maddeleri</summary>
+          <label>İmza parası <small>(bir kez, transfer bütçesinden)</small></label>${opt('sb', KM.CLAUSE.sb, (i) => money(cv('sb', i)))}
+          <label>Maç başı prim <small>(oynadığı her maç için)</small></label>${opt('mp', KM.CLAUSE.mp, (i) => money(cv('mp', i)))}
+          <label>Serbest kalma bedeli <small>(bu bedeli ödeyen kulüp oyuncuyu alabilir)</small></label>${opt('rc', KM.CLAUSE.rc, (i) => money(cv('rc', i)))}
+          <p class="hint" style="margin:8px 0 0">Maddeler olmadan talebi: ${money(base)}/yıl. İmza parası ve prim taban maaşı düşürür; düşük serbest kalma bedeli oyuncuyu yumuşatır ama rakiplerin onu kolayca almasına yol açar.</p></details>`;
       const room = KM.wageRoom(S, pid);
       const renew = n.k === 'renew';
       body = `${pHead(p, renew ? 'Sözleşme yenileme' : n.fee ? `Bonservis ${money(n.fee)} (anlaşıldı)` : 'Serbest oyuncu')}
-        <div class="kgrid"><div><small>Talebi (${nv.y} yıl)</small><b>${money(dem)}/yıl</b></div><div><small>Şu anki maaşı</small><b>${money(KM.ct(S, p).w)}/yıl</b></div><div><small>Maaş limitinde yer</small><b class="${room < dem ? 'neg-c' : ''}">${money(Math.max(0, room))}/yıl</b></div><div><small>Oyuncunun sabrı</small><b>${dots(n.pPat, 3)}</b></div></div>
+        <div class="kgrid"><div><small>Talebi (${nv.y} yıl${clv.sb || clv.mp || clv.rc ? ', maddelerle' : ''})</small><b>${money(dem)}/yıl</b></div><div><small>Şu anki maaşı</small><b>${money(KM.ct(S, p).w)}/yıl</b></div><div><small>Maaş limitinde yer</small><b class="${room < dem ? 'neg-c' : ''}">${money(Math.max(0, room))}/yıl</b></div><div><small>Oyuncunun sabrı</small><b>${dots(n.pPat, 3)}</b></div></div>
         <p class="hint">İstediği süre: ${n.y.min === n.y.max ? yrs(n.y.min) : `${n.y.min}–${n.y.max} yıl`} (tercihi ${yrs(n.y.ideal)}).${n.reasons.length ? ' ' + n.reasons.map(esc).join(' ') : ''}</p>
         ${logHtml(n.log)}
         <div class="field" style="margin-top:12px"><label>Sözleşme süresi</label><div class="seg">${[1, 2, 3, 4, 5].map((y) => `<button class="${nv.y === y ? 'on' : ''}" data-act="ny" data-y="${y}" ${y < n.y.min || y > n.y.max ? 'style="opacity:.55"' : ''}>${y} yıl</button>`).join('')}</div></div>
+        ${clauses}
         ${stepper(nv.amt, 'M €/yıl', 'Yıllık maaş teklifin')}
         <div class="acts"><button class="btn pri" data-act="tsend">Teklif gönder</button><button class="btn" data-act="taccept">Talebi kabul et · ${money(dem)}/yıl</button><button class="btn" data-act="ncancel">Görüşmeden çekil</button></div>`;
     }
@@ -774,7 +855,9 @@
       <div class="kgrid"><div><small>Teklif</small><b>${money(o.fee)}</b></div><div><small>Piyasa değeri</small><b>${money(KM.value(p))}</b></div><div><small>Sözleşmesi</small><b>${KM.ctText(S, p)}</b></div><div><small>Güç / yaş</small><b>${p.ovr} · ${p.age}</b></div></div>
       ${logHtml(o.log)}
       ${live ? `${stepper(nv.amt, 'M €', 'Karşı teklifin')}
-      <div class="acts"><button class="btn pri" data-act="oaccept" data-id="${o.id}">Kabul et · ${money(o.fee)}</button><button class="btn" data-act="ocounter" data-id="${o.id}">Karşı teklif gönder</button><button class="btn danger" data-act="oreject" data-id="${o.id}">Reddet</button></div>`
+      <div class="field" style="margin-top:12px"><label>Sonraki satıştan pay iste</label><div class="seg">${[0, 0.1, 0.2].map((x) => `<button class="${(nv.so || 0) === x ? 'on' : ''}" data-act="oso" data-v="${x}" data-id="${o.id}">${x ? pct(x) : 'Yok'}</button>`).join('')}</div>
+      <small class="mute" style="display:block;margin-top:6px">${esc(b.name)} oyuncuyu ileride satarsa bedelin bu kadarı sana gelir. Kulüp pay verirse daha az ödemek ister.</small></div>
+      <div class="acts"><button class="btn pri" data-act="oaccept" data-id="${o.id}">Kabul et · ${money(o.fee)}${nv.so ? ` + ${pct(nv.so)} pay` : ''}</button><button class="btn" data-act="ocounter" data-id="${o.id}">Karşı teklif gönder</button><button class="btn danger" data-act="oreject" data-id="${o.id}">Reddet</button></div>`
       : '<div class="acts"><button class="btn pri" data-act="close">Kapat</button></div>'}`);
     logEnd();
   }
@@ -1083,10 +1166,38 @@
       i.value = fmtAmt(nv.amt);
     },
     ny: (d) => { nv.amt = parseAmt(document.getElementById('amt').value) || nv.amt; nv.y = +d.y; negModal(nv.pid); },
-    nsend: () => negAct(() => KM.bid(S, nv.pid, parseAmt(document.getElementById('amt').value))),
+    nsend: () => negAct(() => KM.bid(S, nv.pid, parseAmt(document.getElementById('amt').value), nv.so || 0)),
+    nso: (d) => { nv.amt = parseAmt(document.getElementById('amt').value); nv.so = +d.v; negModal(nv.pid); },
+    ncl: (d) => { nv.amt = parseAmt(document.getElementById('amt').value); nv.cl[d.k] = +d.i; negModal(nv.pid); },
+    oso: (d) => { nv.amt = parseAmt(document.getElementById('amt').value); nv.so = +d.v; offerModal(d.id); },
+    scout: (d) => {
+      const r = KM.scoutPlayer(S, d.id);
+      if (!r.ok) { toast(r.why); return; }
+      save(); hub(); playerCard(d.id);
+      toast(`${r.sc.n} izlemeye başladı. Rapor ${r.wk} hafta içinde gelen kutunda.`);
+    },
+    follow: (d) => { const on = !S.sc.list.includes(d.id); KM.follow(S, d.id, on); save(); hub(); playerCard(d.id); toast(on ? 'Takip listene eklendi.' : 'Takip listenden çıkarıldı.'); },
+    scf: (d) => { sf[d.k] = d.k === 'age' ? +d.v : d.v; hub(); },
+    scsearch: () => {
+      const r = KM.scoutSearch(S, sf);
+      if (!r.ok) { toast(r.why); return; }
+      save(); hub(); toast(`${r.sc.n} taramaya başladı. Sonuç ${r.wk} hafta içinde gelen kutunda.`);
+    },
+    sccancel: (d) => { KM.scoutCancel(S, +d.i); save(); hub(); },
+    mfilterGo: () => { tab = 'mail'; mailF = 'scout'; mailOpen = null; hub(); window.scrollTo(0, 0); },
+    payrc: (d) => {
+      const p = S.players[d.id];
+      const c = KM.canPayClause(S, p);
+      if (!c.ok) { toast(c.why); return; }
+      confirmBox('Serbest kalma bedeli', `${money(c.rc)} serbest kalma bedeli, oyuncuyla anlaşırsan ${team(p.tm).name} kulübüne ödenecek. Şimdi ${p.n} ile maaş görüşmesine geçiyorsun.`, 'Görüşmeye başla', () => {
+        const r = KM.payClause(S, d.id);
+        if (!r.ok) { closeModal(); toast(r.why); return; }
+        save(); nv = { pid: null }; negModal(d.id);
+      });
+    },
     naccept: () => negAct(() => KM.acceptAsk(S, nv.pid)),
-    tsend: () => negAct(() => KM.offerTerms(S, nv.pid, parseAmt(document.getElementById('amt').value), nv.y)),
-    taccept: () => negAct(() => KM.acceptDemand(S, nv.pid, nv.y)),
+    tsend: () => negAct(() => KM.offerTerms(S, nv.pid, parseAmt(document.getElementById('amt').value), nv.y, KM.clauseVals(S, nv.pid, nv.y, nv.cl || {}))),
+    taccept: () => negAct(() => KM.acceptDemand(S, nv.pid, nv.y, KM.clauseVals(S, nv.pid, nv.y, nv.cl || {}))),
     ncancel: () => {
       const p = S.players[nv.pid];
       confirmBox('Görüşmeden çekil', `${p.n} ile görüşme sonlandırılacak.`, 'Görüşmeyi bitir', () => { KM.cancelNeg(S, p.id); save(); closeModal(); hub(); });
@@ -1138,8 +1249,10 @@
       if (!o) return closeModal();
       const p = S.players[o.pid];
       const loan = o.k === 'loan';
-      confirmBox(loan ? 'Kiralığı onayla' : 'Satışı onayla', loan ? `${p.n} sezon sonuna kadar ${team(o.from).name} takımına kiralanacak.` : `${p.n}, ${money(o.fee)} karşılığında ${team(o.from).name} takımına satılacak.`, loan ? 'Kirala' : 'Sat', () => {
-        const r = KM.acceptOffer(S, d.id);
+      const so = loan ? 0 : nv.so || 0;
+      if (so && o.fee * (1 + so * 0.5) > o.max) { const r = KM.acceptOffer(S, d.id, o.fee, so); save(); offerModal(d.id); toast(r.why); return; }
+      confirmBox(loan ? 'Kiralığı onayla' : 'Satışı onayla', loan ? `${p.n} sezon sonuna kadar ${team(o.from).name} takımına kiralanacak.` : `${p.n}, ${money(o.fee)} karşılığında ${team(o.from).name} takımına satılacak.${so ? ` İleride satılırsa bedelin ${pct(so)} kadarı sana gelecek.` : ''}`, loan ? 'Kirala' : 'Sat', () => {
+        const r = KM.acceptOffer(S, d.id, o.fee, so);
         closeModal();
         if (r.ok) { save(); hub(); toast(loan ? `${p.n} kiralandı.` : 'Satış tamamlandı.'); } else toast(r.why);
       });
@@ -1148,7 +1261,7 @@
     ocounter: (d) => {
       const o = S.mkt.offers.find((x) => x.id === d.id);
       const amt = parseAmt(document.getElementById('amt').value);
-      const r = KM.counterOffer(S, d.id, amt);
+      const r = KM.counterOffer(S, d.id, amt, nv.so || 0);
       if (!r.ok) { toast(r.why); return; }
       save(); hub();
       if (r.res === 'sold') { closeModal(); toast(`Satış tamamlandı: ${money(r.amount)}.`); return; }

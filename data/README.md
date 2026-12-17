@@ -80,6 +80,10 @@ Kiralık sahibi başka ligdeki bir kulüpse `owner` alanı `<lig>:<kulüp>` biç
 
 Kaynakta gerçek sözleşme ve maaş bilgisi olmadığı için `contract` ve gerçek maaş alanları boş kalır. Oyun, kariyer başlarken her oyuncuya `js/market.js` içinde tahmini bir sözleşme verir (`ct.w`: yıllık maaş, milyon €; `ct.end`: son sezonun başlangıç yılı). Maaş, `wage` (haftalık oyun tahmini) alanından türetilir; sözleşme süresi yaşa göre dağıtılır. Kaynakta sözleşme bitişi bulunursa (`contract`, `YYYY-MM-DD`) o tarih kullanılır.
 
+La Liga kulüplerinin sözleşmelerine oyun, İspanya'daki zorunlu serbest kalma bedeli uygulamasına benzer şekilde tahmini bir serbest kalma bedeli ekler (`ct.rc`, piyasa değerinin 4–8 katı). Bu da gerçek veri değil, oyun tahminidir. Diğer liglerde serbest kalma bedeli yalnızca oyuncunun oyunda imzaladığı sözleşmelerde bulunur.
+
+Kiralıklar: kaynaktaki `loan` / `owner` bilgisi oyun başladığında kiralık kaydına (`ln`) dönüşür; sahibi oyundaki dört ligden biriyse oyuncu sezon sonunda kulübüne döner. Kiralık şartları kaynakta olmadığı için maaşın tamamını kiralayan kulüp öder (oyun tahmini).
+
 ## Sürüm
 
 | Lig | Sezon | Veri tarihi | Kaynak |

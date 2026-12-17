@@ -10,16 +10,18 @@ ve karşı teklif, maaş limiti, satış ve kiralık listesi, kiralık alma ve v
 (maaş payı, kiralama bedeli, satın alma opsiyonu), gerçek kiralıkların sezon
 sonunda kulübüne dönmesi, yapay zekâ kulüplerinin kendi aralarındaki
 transferleri ve kiralıkları, emekli olanların yerine genç yetenekler,
-dengeli serbest oyuncu havuzu.
+dengeli serbest oyuncu havuzu, gözlemci ağı (tahmini güç, oyuncu raporu,
+tarama, takip listesi), sözleşme maddeleri (imza parası, maç primi, serbest
+kalma bedeli, sonraki satıştan pay).
 
 Kalanlar:
 
 - Transfer dönemleri: yaz ve kış pencereleri. Yapay zekâ kulüpleri zaten
   bu dönemlerde alışveriş yapıyor; oyuncu için kısıt yok.
-- Sözleşme maddeleri: serbest kalma bedeli, sonraki satıştan pay, imza
-  parası, performans primleri.
 - Oyuncu memnuniyeti: forma süresi vaadi, "gitmek istiyorum" talebi.
-- Gözlemci ağı: izlenmeyen oyuncunun gücü ve potansiyeli belirsiz görünsün.
+- Gözlemci ağı: yeni gözlemci işe alma ve kovma, gözlemci maaşları;
+  rakip takım için gözlemci raporu.
+- Sözleşme maddeleri: gol primi, sezonluk performans hedefleri.
 - Takas teklifleri (oyuncu + para).
 - Lig güçlerinde sezonlar içinde küçük kayma var (gelişim modeli kaynaklı,
   6 sezonda 1–1,5 puan); izlenmeli.

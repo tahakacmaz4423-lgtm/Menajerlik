@@ -76,7 +76,7 @@
     p.rg = 1;
     if (src.nat) p.nat = src.nat;
     if (t) {
-      p.ct = { w: KM.niceWage(KM.fairWage(S, p, t) * 0.8), end: S.season + rint(r, 2, 3) };
+      p.ct = KM.mkCt(S, t, p, { w: KM.niceWage(KM.fairWage(S, p, t) * 0.8), end: S.season + rint(r, 2, 3) });
       if (t.id === S.user) KM.addNews(S, 'Altyapı', `Altyapıdan ${p.n} (${KM.POS_LONG[pos]}, ${age} yaş) A takıma yükseldi.`, { from: 'asst', type: 'youth' });
     } else {
       p.tm = FA;
@@ -132,7 +132,8 @@
     s.budget = Math.round((s.budget + fee) * 100) / 100;
     b.budget = Math.round((b.budget - fee) * 100) / 100;
     const ct = KM.ct(S, p);
-    p.ct = { w: KM.niceWage(Math.max(ct.w, KM.fairWage(S, p, b))), end: S.season + rint(r, 2, 4) - (summer ? 0 : 1) };
+    KM.sellOn(S, p, fee, s, b);
+    p.ct = KM.mkCt(S, b, p, { w: KM.niceWage(Math.max(ct.w, KM.fairWage(S, p, b))), end: S.season + rint(r, 2, 4) - (summer ? 0 : 1) });
     p.joined = summer ? S.season + 1 : S.season;
     p.joinedWk = summer ? 0 : S.week;
     by[p.pos] = by[p.pos].filter((x) => x !== p);
@@ -188,7 +189,33 @@
       if (summer && r() < 0.25) aiBuy(S, t, by, log, summer);
     }
     if (summer) aiLoans(S, log);
+    clauseRaids(S, log);
     return log;
+  }
+
+  // Serbest kalma bedeli olan oyuncularımız için kulüpler bedeli ödeyip oyuncuyu alabilir (yalnızca transfer dönemlerinde)
+  function clauseRaids(S, log) {
+    const u = S.teams[S.user];
+    for (const p of KM.squad(S, u)) {
+      const rc = p.ct && p.ct.rc;
+      if (!rc || p.ln || u.pl.length <= 16) continue;
+      const ratio = rc / Math.max(0.1, KM.value(p));
+      const ch = ratio <= 2 ? 0.5 : ratio <= 3.5 ? 0.2 : ratio <= 6 ? 0.05 : 0;
+      if (r() >= ch) continue;
+      const b = pick(aiTeams(S).filter((t) => t.budget >= rc * 1.05 && t.pl.length < MAX_SQUAD && p.ovr >= t.level - 2 && t.rep >= u.rep - 10));
+      if (!b) continue;
+      KM.movePlayer(S, p, u, b);
+      u.budget = Math.round((u.budget + rc) * 100) / 100;
+      b.budget = Math.round((b.budget - rc) * 100) / 100;
+      const so = KM.sellOn(S, p, rc, u, b);
+      p.ct = KM.mkCt(S, b, p, { w: KM.niceWage(Math.max(p.ct.w, KM.fairWage(S, p, b))), end: S.season + rint(r, 3, 5) });
+      p.joined = S.season + (S.week >= S.fixtures.length ? 1 : 0); p.joinedWk = S.week >= S.fixtures.length ? 0 : S.week;
+      delete p.tl; delete p.ll;
+      S.mkt.offers = S.mkt.offers.filter((o) => o.pid !== p.id);
+      KM.autoLineup(S, u);
+      log.push({ k: 'buy', n: p.n, ovr: p.ovr, from: u.id, to: b.id, fee: rc });
+      KM.addNews(S, 'Serbest kalma bedeli ödendi', `${b.name}, ${p.n} için sözleşmesindeki ${KM.money(rc)} serbest kalma bedelini ödedi. Oyuncu kulüpten ayrıldı.${so ? ` Eski kulübüne sonraki satıştan pay olarak ${KM.money(so)} ödendi.` : ''}`, { from: 'asst', type: 'transfer' });
+    }
   }
 
   // ---------- kancalar ----------
@@ -215,7 +242,7 @@
       if (t) {
         S.mkt.free = S.mkt.free.filter((id) => id !== p.id);
         KM.movePlayer(S, p, null, t);
-        p.ct = { w: KM.fairWage(S, p, t), end: S.season + rint(r, 0, 1) };
+        p.ct = KM.mkCt(S, t, p, { w: KM.fairWage(S, p, t), end: S.season + rint(r, 0, 1) });
         delete p.faSince;
         p.joined = S.season; p.joinedWk = S.week;
       }

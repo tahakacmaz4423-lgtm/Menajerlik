@@ -326,6 +326,7 @@
       p.cond = Math.round(clamp(pr.energy, 0, 100));
       if (pr.played) {
         p.s.app++; p.s.g += pr.g; p.s.a += pr.a; p.s.rt += pr.rating;
+        if (p.ct && p.ct.mp && p.tm === state.user && KM.payBonus) KM.payBonus(state, p); // maç başı prim
       }
       if (pr.red) { p.ban = 1; p._banNew = true; }
       if (pr.inj) p.inj = pr.inj;
@@ -471,8 +472,9 @@
     KM.autoLineup(state, b);
     u.budget = Math.round((u.budget + amount) * 100) / 100;
     b.budget = Math.round((b.budget - amount) * 100) / 100;
+    const soPaid = KM.sellOn ? KM.sellOn(state, p, amount, u, b) : 0;
     if (!u.xi.length || u.xi.length < 11) KM.autoLineup(state, u);
-    KM.addNews(state, 'Transfer', `${p.n}, ${KM.money(amount)} karşılığında ${b.name} takımına satıldı.`);
+    KM.addNews(state, 'Transfer', `${p.n}, ${KM.money(amount)} karşılığında ${b.name} takımına satıldı.${soPaid ? ` Sözleşmedeki sonraki satıştan pay nedeniyle eski kulübüne ${KM.money(soPaid)} ödendi.` : ''}`);
     return { ok: true };
   };
 
