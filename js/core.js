@@ -20,7 +20,7 @@
     '4-2-3-1': [...back4, F('DM', 0.38, 0.35), F('DM', 0.62, 0.35), F('LW', 0.16, 0.57), F('AM', 0.5, 0.55), F('RW', 0.84, 0.57), F('ST', 0.5, 0.72)],
     '4-1-4-1': [...back4, F('DM', 0.5, 0.32), F('LW', 0.14, 0.5), F('CM', 0.38, 0.47), F('CM', 0.62, 0.47), F('RW', 0.86, 0.5), F('ST', 0.5, 0.7)],
     '3-5-2': [F('GK', 0.5, 0.02), F('CB', 0.28, 0.18), F('CB', 0.5, 0.15), F('CB', 0.72, 0.18), F('LB', 0.08, 0.42), F('RB', 0.92, 0.42), F('DM', 0.5, 0.35), F('CM', 0.33, 0.46), F('CM', 0.67, 0.46), F('ST', 0.4, 0.68), F('ST', 0.6, 0.68)],
-    '5-3-2': [F('GK', 0.5, 0.02), F('LB', 0.08, 0.26), F('CB', 0.29, 0.17), F('CB', 0.5, 0.15), F('CB', 0.71, 0.17), F('RB', 0.92, 0.26), F('CM', 0.3, 0.42), F('DM', 0.5, 0.37), F('CM', 0.7, 0.42), F('ST', 0.4, 0.66), F('ST', 0.6, 0.66)],
+    '5-3-2': [F('GK', 0.5, 0.02), F('LB', 0.08, 0.36), F('CB', 0.29, 0.17), F('CB', 0.5, 0.15), F('CB', 0.71, 0.17), F('RB', 0.92, 0.36), F('CM', 0.28, 0.45), F('DM', 0.5, 0.37), F('CM', 0.72, 0.45), F('ST', 0.38, 0.68), F('ST', 0.62, 0.68)],
   };
 
   // Mevki dışı oynama cezası (güç puanı)
@@ -223,12 +223,16 @@
     t.bench = bench;
   };
 
+  // Yapay zekâ: oyun kimliğine uygun dizilişler önce denenir (eşitlikte onlar seçilir)
+  const STY_FORM = { pos: ['4-3-3', '4-2-3-1'], gp: ['4-3-3', '4-2-3-1'], ctr: ['4-2-3-1', '4-4-2'], wing: ['4-4-2', '4-2-3-1'], dir: ['4-4-2', '3-5-2'], blk: ['4-2-3-1', '4-1-4-1'] };
   KM.bestFormation = function (state, t) {
     let best = '4-2-3-1', bv = -1;
-    for (const f of Object.keys(KM.FORMATIONS)) {
+    const pref = (t.id !== state.user && KM.aiStyle && STY_FORM[KM.aiStyle(t)]) || ['4-2-3-1'];
+    const list = [...pref, ...Object.keys(KM.FORMATIONS).filter((f) => !pref.includes(f))];
+    for (const f of list) {
       const tmp = { ...t, formation: f };
       KM.autoLineup(state, tmp, false);
-      const v = KM.lineupStrength(state, tmp, false);
+      const v = KM.lineupStrength(state, tmp, false) - (pref.includes(f) ? 0 : 0.8);
       if (v > bv + 0.3) { bv = v; best = f; }
     }
     return best;

@@ -75,7 +75,7 @@
     const set = sty ? { ...(ADV[sty][2]) } : {};
     set.men = diff >= 3 ? 3 : diff <= -3 ? 1 : 2;
     if (sty) notes.push(ADV[sty][0]);
-    if (lt.m < lu.m - 2 && set.press == null) { set.press = 2; notes.push('Orta sahaları bizden zayıf; önde baskı yaparsak top kaptırırlar.'); }
+    if (lt.m < lu.m - 2 && set.press == null && set.line !== 0) { set.press = 2; notes.push('Orta sahaları bizden zayıf; önde baskı yaparsak top kaptırırlar.'); }
     else if (lt.a > lu.d + 2 && set.line == null) { set.line = 0; notes.push('Hücum hatları savunmamızdan güçlü; hattı geri çekip arkamızda alan bırakmayalım.'); }
     if (lu.a - lt.d >= 3) notes.push('Savunmaları zayıf halka; hücumda gol şansımız yüksek.');
     if (lt.m - lu.m >= 3) notes.push('Orta sahada üstünler; topa sahip olmakta zorlanabiliriz.');

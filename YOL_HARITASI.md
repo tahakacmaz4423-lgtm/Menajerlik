@@ -41,7 +41,11 @@ Kalanlar:
 - Maç motoru artık orta, ara pası, şut ve ikili mücadelede ayrıntılı
   özellikleri (orta, kafa, vizyon, uzaktan şut, dayanıklılık, agresiflik
   vb.) kullanıyor; kalan özellikler ileride bağlanabilir.
-- Korner sayısı maç başına 1'in altında; gerçek değerlerin çok altında.
+- Gol kralı sorunu düzeltildi: santrafor payı %90'dan %55-60'a indi, gol
+  kralları sezonda 30-37 gol bandında. Kalan: orta saha ve stoper golleri
+  hâlâ az (stoperler %1, merkez orta sahalar %2-3).
+- 5-3-2 ve 3-5-2 dizilişleri diğerlerinden belirgin zayıf; dengelenmeli.
+- Korner sayısı maç başına 2-3; gerçek değerlerin (9-10) altında.
 - Faul sayısı düşük (takım başına 1–2).
 - İki takımın da "Topa sahip ol" oynadığı maçlar az gollü geçiyor.
 - Duran top taktikleri (korner ve serbest vuruş planları) yok.
@@ -50,7 +54,6 @@ Kalanlar:
 
 ## Diğer
 
-- Forvetlerin gol sayısı gerçekçi değerlerin üstünde.
 - Diğer ekranların yeniden tasarımı.
 - Son aşama: takım ve oyuncu adlarının lisans sorunu yaratmayacak
   adlarla değiştirilmesi.

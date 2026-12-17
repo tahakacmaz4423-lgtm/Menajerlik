@@ -214,7 +214,8 @@
 
     planCorner(s, taker) {
       const o = this.opp(s), gy = this.goalY(s), back = -s.dir; // back: sahaya doğru yön
-      const att = s.pl.filter((p) => p !== taker && p.role !== 'GK').sort((a, b) => b.a.phy + (b.role === 'ST' || b.role === 'CB' ? 8 : 0) - (a.a.phy + (a.role === 'ST' || a.role === 'CB' ? 8 : 0)));
+      const aer = (p) => (p.a.hea || p.a.phy) + (p.role === 'CB' ? 10 : p.role === 'ST' ? 3 : 0); // kornerde stoperler de ceza sahasına gelir
+      const att = s.pl.filter((p) => p !== taker && p.role !== 'GK').sort((a, b) => aer(b) - aer(a));
       const spots = [[HW - 4, 6], [HW + 3, 7], [HW, 11], [HW - 6, 10], [HW + 7, 12], [HW - 1, 17], [HW + 10, 20]];
       att.forEach((p, i) => {
         if (i < spots.length) { p.spX = spots[i][0] + (this.r() - 0.5) * 2; p.spY = gy + back * spots[i][1]; }
@@ -257,7 +258,15 @@
           else if (ps.kind === 'cross') st.crsOk++;
           else if (ps.d > 28) st.lngOk++;
         }
-        else { if (ps.side !== p.side) ps.from.lost++; p.assistFrom = null; }
+        else {
+          if (ps.side !== p.side) ps.from.lost++;
+          p.assistFrom = null;
+          // savunmacı ceza sahası çevresinde araya girer: top çoğu zaman kornere sekiyor
+          if (!quiet && ps.side !== p.side && p.role !== 'GK' && this.dep(p.s, p.y) < 0.2) {
+            const cc = ps.kind === 'cross' ? 0.5 : b.air ? 0.38 : 0.2;
+            if (this.r() < cc) { b.pass = null; this.say(`${p.name} topu kornere gönderdi.`, 'info', p.side); this.setRestart('corner', ps.side, b.x, b.y); return; }
+          }
+        }
       } else p.assistFrom = null;
       if (!quiet && b.lastSide !== p.side) {
         for (const m of this.sides[b.lastSide].pl) m.assistFrom = null;
@@ -271,7 +280,7 @@
       p.decT = (0.2 + this.r() * 0.3) * [1.08, 1, 0.85][T.tempo] * (T.counter && this.t - p.s.wonT < 5 ? 0.7 : 1) + (0.85 - p.s.coh) * 0.15;
       if (p.decT < 0.08) p.decT = 0.08;
       p.act = null; p.prot = 0.35;
-      if (alone) { p.prot = 0.9; p.decT = 0.12; }
+      if (alone) { p.prot = 1.2; p.decT = 0.12; }
       if (!quiet) this.setPiece = null;
     }
 
@@ -289,7 +298,7 @@
       const pq = kind === 'cross' ? this.q(p, 'crs') : kind === 'thru' ? (this.q(p, 'pas') + this.q(p, 'vis')) / 2 : this.q(p, 'pas');
       const press = this.pressure(p);
       const off = !!tgt && !this.noOff && this.dep(s, tgt.y) > this.offLine(s) + 0.008;
-      const err = d * (0.11 - 0.08 * pq) * (1 + press * 0.6) * (air ? 1.2 : 1) * (1 + (0.85 - s.coh) * 0.5) * (kind ? 1 : [0.85, 1, 1.05][s.tac.pass]) * [0.95, 1, 1.15][s.tac.tempo];
+      const err = d * (0.11 - 0.08 * pq) * (1 + press * 0.6) * (air ? 1.2 : 1) * (1 + (0.85 - s.coh) * 0.5) * (kind ? 1 : [0.85, 1, 1][s.tac.pass]) * [0.95, 1, 1.15][s.tac.tempo];
       const ang = this.r() * Math.PI * 2, e = Math.abs(this.gauss()) * err * 0.8;
       const ex = clamp(ptx + Math.cos(ang) * e, -2, W + 2), ey = clamp(pty + Math.sin(ang) * e, -2, L + 2);
       const dd = Math.max(1, hyp(ex - p.x, ey - p.y));
@@ -305,7 +314,7 @@
         s.st.thr++;
         // savunma arkasına atılan top: savunmacılar dönmek zorunda (yüksek hatta daha uzun)
         const o = this.opp(s);
-        for (const e of o.pl) if (KM.POS_GROUP[e.role] === 'D' && this.dep(s, e.y) > this.dep(s, tgt.y) - 0.04) e.slowT = this.t + 0.35 + 0.25 * o.tac.line;
+        for (const e of o.pl) if (KM.POS_GROUP[e.role] === 'D' && this.dep(s, e.y) > this.dep(s, tgt.y) - 0.04) e.slowT = this.t + 0.35 + 0.4 * o.tac.line;
       }
       else if (kind === 'cross') s.st.crs++;
       else if (d > 28 && tgt) s.st.lng++;
@@ -327,7 +336,7 @@
         if (kind === 'header') xg *= 0.6;
         if (kind === 'fk') xg *= 0.7;
         pOn = clamp(0.4 + 0.35 * sq - d * 0.006 - press * 0.08 - (kind === 'header' ? 0.06 : 0), 0.18, 0.88);
-        pGoal = Math.min(xg * (2.55 - 0.9 * gq), pOn * 0.85);
+        pGoal = Math.min(xg * (2.8 - 0.95 * gq), pOn * 0.85);
       }
       let blocker = null;
       if (kind === 'open') {
@@ -365,7 +374,7 @@
         if (tr < sh.blockAt) return;
         const m = sh.blocker;
         b.shot = null;
-        if (this.r() < 0.3) { this.say(`${p.name} vurdu, top savunmadan sekip kornere çıktı.`, 'shot', s.i); this.setRestart('corner', s.i, b.x, b.y); return; }
+        if (this.r() < 0.55) { this.say(`${p.name} vurdu, top savunmadan sekip kornere çıktı.`, 'shot', s.i); this.setRestart('corner', s.i, b.x, b.y); return; }
         const a = this.r() * Math.PI * 2;
         Object.assign(b, { vx: Math.cos(a) * 8, vy: Math.sin(a) * 8, k: 1.0, last: m, lastSide: m.side });
         if (this.r() < 0.4) this.say(`${p.name} vurdu, savunma bloke etti.`, 'shot', s.i);
@@ -382,7 +391,7 @@
         this.say(txt, 'save', s.i);
         const r = this.r();
         if (r < 0.5) { this.setOwner(gk); gk.decT = 1.0; gk.prot = 2; }
-        else if (r < 0.78) this.setRestart('corner', s.i, b.x, b.y);
+        else if (r < 0.85) this.setRestart('corner', s.i, b.x, b.y);
         else {
           const a = (this.r() - 0.5) * 2.2;
           const out = -s.dir; // sahaya doğru
@@ -442,16 +451,21 @@
         const far = dG > 17;
         const sq = far ? (this.q(p, 'sho') + this.q(p, 'lsh')) / 2 : this.q(p, 'sho');
         const xg = this.xg(dG, ang, press, sq) * this.crowd(p);
-        let v = 4.2 * xg + 0.75 * Math.sqrt(xg) + m2 * 0.035 + (rp.sh || 0) + (p.role === 'ST' ? 0 : 0.12) + noise();
+        let v = 4.2 * xg + 0.75 * Math.sqrt(xg) + m2 * 0.035 + (rp.sh || 0) + (p.role === 'ST' ? -0.1 : 0.22) + noise();
         if (far) v += [-0.08, 0, 0.07][T.shoot];
+        if (dG > 13 && !ctr) { // destek yokken zor şut yerine arkadaşlarını bekler
+          let sup = 0;
+          for (const m of s.pl) if (m !== p && m.role !== 'GK' && hyp(HW - m.x, gy - m.y) < 24) sup++;
+          if (!sup) v -= 0.12;
+        }
         if (v > best.v) best = { v, type: 'shot' };
       }
       const dp0 = this.dep(s, p.y);
-      const loss = (0.12 + 0.3 * (1 - dp0)) * [1.06, 1, 0.9][T.tempo] * [1.04, 1, 0.95][T.pass] * (win && !ctr ? 1.2 : 1); // topu kaybetmenin bedeli
+      const loss = (0.12 + 0.3 * (1 - dp0)) * [1.06, 1, 0.9][T.tempo] * [1.04, 1, 0.98][T.pass] * (win && !ctr ? 1.2 : 1); // topu kaybetmenin bedeli
       const fw = 0.75 + 0.045 * m2 + [-0.02, 0, 0.05][T.tempo] + (rp.fw || 0) + (ctr ? 0.2 : win ? -0.08 : 0); // ileri oynama isteği
       const offL = this.noOff ? 9 : this.offLine(s);
       const careless = r() < 0.12 * (1.3 - this.q(p, 'pas'));
-      const lpB = [-0.07, 0, 0.06][T.pass] + (rp.lp || 0) + (ctr ? 0.04 : 0);
+      const lpB = [-0.07, 0, 0.045][T.pass] + (rp.lp || 0) + (ctr ? 0.04 : 0);
       const spB = [0.03, 0, -0.015][T.pass];
       for (const m of s.pl) {
         if (m === p) continue;
@@ -464,9 +478,17 @@
         const ra = d > 20 ? this.passRisk(p, lx, ly, m, true, d) : 1;
         const air = ra + 0.05 < rg;
         const risk = air ? ra : rg;
-        let v = (1 - risk) * (thr + fw * (this.dep(s, ly) - dp0)) - risk * loss;
+        let rx = 0; // alıcının şut şansı (boştaki arkadaşa çıkarma)
+        if (!passOnly && m.role !== 'GK') {
+          const gd = hyp(HW - lx, gy - ly);
+          if (gd < 24) {
+            let nd = 9; for (const e of opp.pl) { const dd = hyp(e.x - lx, e.y - ly); if (dd < nd) nd = dd; }
+            rx = this.xg(gd, this.goalAngle(lx, ly, gy), clamp(1 - nd / 6, 0, 1), this.q(m, 'sho')) * 2.2;
+          }
+        }
+        let v = (1 - risk) * (thr + rx + fw * (this.dep(s, ly) - dp0)) - risk * loss;
         if (m.role === 'GK') v -= 0.2;
-        else if (m.role === 'ST') v -= 0.13; // her top santrafora gitmesin
+        else if (m.role === 'ST') v -= 0.22; // her top santrafora gitmesin
         if (d > 28) v += lpB + (air && m.rp.tg ? m.rp.tg : 0);
         else if (d < 16) v += spB + (m.rp.rc || 0);
         if (T.width === 2 && Math.abs(lx - HW) > 14 && this.dep(s, ly) > 0.55) v += 0.03;
@@ -490,7 +512,7 @@
           const lead = 1.0 + 0.3 * r();
           const room = (0.88 - mdp) * L; // arkadaki boşluk (metre)
           const fd = clamp(Math.max(fwd * lead, room * 0.55), 4, 16);
-          const lx = clamp(m.x + m.vx * lead * 0.5 + (HW - m.x) * 0.12, 2, W - 2);
+          const lx = clamp(m.x + m.vx * lead * 0.5 + (HW - m.x) * (Math.abs(m.x - HW) > 9 ? 0.3 : 0.12), 2, W - 2);
           const ly = clamp(m.y + s.dir * fd, 2, L - 2);
           if (this.dep(s, ly) > 0.96 || this.dep(s, ly) < offL - 0.06) continue; // savunmanın arkasındaki boşluğa
           const d = hyp(lx - p.x, ly - p.y);
@@ -503,7 +525,7 @@
           let td = 99;
           for (const e of opp.pl) { const t2 = hyp(lx - e.x, ly - e.y) / this.maxSpd(e) + (e.role === 'GK' ? 0.15 : 0.25); if (t2 < td) td = t2; }
           if (td < tm) risk = 1 - (1 - risk) * (1 - clamp((tm - td) * 0.8 + 0.25, 0, 0.9));
-          const v = (1 - risk) * (this.threat(s, lx, ly) + fw * (this.dep(s, ly) - dp0)) - risk * loss + thB + noise();
+          const v = (1 - risk) * (this.threat(s, lx, ly) + fw * (this.dep(s, ly) - dp0)) - risk * loss + thB - (m.role === 'ST' && this.dep(s, ly) > 0.84 ? 0.25 : 0) + noise();
           if (v > best.v) best = { v, type: 'thru', m, lx, ly, air };
         }
       }
@@ -517,7 +539,7 @@
           nb++;
           let near = 0;
           for (const e of opp.pl) if (hyp(e.x - m.x, e.y - m.y) < 3) near++;
-          const sc = 0.5 * this.q(m, 'hea') + 0.3 * this.q(m, 'jmp') + 0.2 * this.q(m, 'str') - 0.1 * near + (m.rp.tg || 0);
+          const sc = 0.5 * this.q(m, 'hea') + 0.3 * this.q(m, 'jmp') + 0.2 * this.q(m, 'str') - 0.3 * near + (m.rp.tg || 0) + (r() - 0.5) * 0.25;
           if (sc > ts) { ts = sc; tg = m; }
         }
         if (tg) {
@@ -546,6 +568,7 @@
       else if (best.type === 'cross') this.doPass(p, best.m, best.lx, best.ly, true, true, 'cross');
       else if (best.type === 'dribble') { p.act = { type: 'dribble' }; p.tx = best.ax; p.ty = best.ay; p.decT = 0.35 + r() * 0.4; }
       else if (best.type === 'clear') {
+        if (dp0 < 0.22 && r() < 0.35) { this.say(`${p.name} topu uzaklaştırdı, korner.`, 'info', s.i); this.setRestart('corner', 1 - s.i, p.x, p.y); return; }
         const tx = clamp(p.x + (r() - 0.5) * 30, 4, W - 4), ty = clamp(p.y + s.dir * (30 + r() * 15), 3, L - 3);
         this.doPass(p, null, tx, ty, true);
       } else { p.act = null; p.decT = 0.3; }
@@ -835,19 +858,19 @@
             continue;
           }
           const grp = KM.POS_GROUP[p.role], rp = p.rp, T = s.tac, m2 = T.men - 2;
-          const lineD = [-0.04, 0, 0.055][T.line];
-          let d = p.sd * 0.72 + 0.08 + (bd - 0.5) * 0.42 + m2 * 0.035 + (att ? 0.07 : -0.05);
+          const lineD = [-0.04, 0, 0.045][T.line];
+          let d = p.sd * 0.72 + 0.08 + (bd - 0.5) * 0.42 + m2 * (att ? 0.03 : 0.015) + (att ? 0.07 : -0.05);
           let xn = p.sx + (bxn - 0.5) * (att ? 0.25 : 0.4);
           let urg = att ? 0.75 : 0.82;
           if (!att) {
-            d += (grp === 'D' ? 0.05 + lineD : grp === 'O' ? 0.02 + lineD * 0.6 : lineD * 0.3) + (rp.dd || 0) + (T.press === 0 && grp !== 'D' ? -0.03 : T.press === 2 && grp === 'F' ? 0.03 : 0);
+            d += (grp === 'D' ? 0.05 + lineD : grp === 'O' ? 0.02 + lineD * 0.6 : lineD * 0.3 + (T.men <= 1 ? 0.05 : 0)) + (rp.dd || 0) + (T.press === 0 && grp !== 'D' ? -0.03 : T.press === 2 && grp === 'F' ? 0.03 : 0);
             xn = 0.5 + (xn - 0.5) * [0.72, 0.8, 0.84][T.line];
             const lim = grp === 'D' ? bd - 0.03 : grp === 'O' ? bd + 0.12 : bd + (T.press === 0 ? 0.18 : 0.3);
             if (grp === 'D') d = Math.max(d, [0.13, 0.14, 0.15][T.line] + (rp.dd || 0)); // savunma hattı kale çizgisine yapışmaz
             else if (grp === 'O') d = Math.max(d, [0.2, 0.22, 0.24][T.line] + (rp.dd || 0));
             d = Math.min(d, lim);
           } else {
-            d += (rp.ad || 0) + (grp === 'D' ? lineD * 0.6 : 0);
+            d += (rp.ad || 0) + (grp === 'D' ? lineD * 0.6 : 0) + (grp !== 'D' && bd > 0.6 ? (bd - 0.6) * 0.4 : 0); // son üçte birde takım topla birlikte ileri çıkar
             xn = 0.5 + (xn - 0.5) * [0.8, 1, 1.18][T.width];
             if (rp.ax > 0) xn += (0.5 - xn) * rp.ax;
             else if (rp.ax < 0) xn += ((xn < 0.5 ? 0.05 : 0.95) - xn) * -rp.ax;
@@ -857,6 +880,7 @@
             if (rp.drop != null) d = Math.min(d, rp.drop + (bd - 0.5) * 0.25);
             let runner = rp.run ?? (ATT[p.role] ? 1 : p.role === 'CM' ? 0.55 : 0);
             if (rp.fbs) runner = m2 >= 1 ? 0.5 + 0.15 * m2 : m2 === 0 ? 0.35 : 0.08;
+            if ((p.role === 'LB' || p.role === 'RB') && s.pl.filter((x) => x.role === 'CB').length >= 3 && rp.hold == null) { runner = Math.max(runner, 0.75); d += 0.1; } // üçlü savunmada kanat bekleri topla birlikte ileri
             if ((T.focus === 1 && p.sx < 0.35) || (T.focus === 3 && p.sx > 0.65)) runner *= 1.25;
             const ctr = T.counter === 1 && this.t - s.wonT < 4;
             if (runner) {
@@ -887,6 +911,22 @@
                 urg = 0.95;
               }
             }
+            // son üçte birde hücumcular ceza sahasına, orta sahalar ceza sahası yayına yaklaşır
+            // son bölgeye yüklenme: sabırlı ve temkinli takımlar daha geç ve daha az oyuncuyla
+            const fth = ctr ? 0.4 : [0.54, 0.46, 0.42][T.tempo] + (T.men === 0 ? 0.05 : 0), pf = ctr ? 1 : [0.4, 1, 1, 1, 1][T.men] * [0.85, 1, 1][T.tempo]; // kontrada herkes hızla ileri
+            if (pf && bd > fth && !(p.run > 0) && p.role !== 'ST') {
+              const k = clamp((bd - fth) / (0.8 - fth), 0, 1) * pf;
+              if (grp !== 'D' && T.men >= 1) urg = Math.max(urg, [0.9, 1, 1][T.tempo]);
+              if (grp === 'F' || p.role === 'AM') {
+                const far = (p.sx < 0.5) !== (bxn < 0.5); // top diğer kanatta
+                if (rp.ax < 0 && !far) d = Math.max(d, offLine - 0.08 - (1 - k) * 0.05); // klasik kanat: çizgide kalır
+                else {
+                  d = Math.max(d, offLine - 0.005 - (1 - k) * 0.05);
+                  const tx = p.role === 'AM' ? 0.5 + (bxn < 0.5 ? 0.06 : -0.06) : p.sx < 0.5 ? (far ? 0.48 : 0.4) : (far ? 1 - 0.48 : 1 - 0.4);
+                  xn += (tx - xn) * k;
+                }
+              } else if (grp === 'O' && runner >= 0.5 && rp.hold == null && rp.drop == null) d = Math.max(d, offLine - 0.13 - (1 - k) * 0.05);
+            }
             if (!(p.run > 0)) d = Math.min(d, offLine + 0.004);
           }
           d = clamp(d, grp === 'D' ? 0.05 : 0.1, 0.93);
@@ -896,7 +936,8 @@
             for (const e of o.pl) { if (e.role === 'GK') continue; const dd = hyp(e.x - tx, e.y - ty); if (dd < md) { md = dd; mk = e; } }
             if (mk) {
               const dx = HW - mk.x, dy = this.ownY(s) - mk.y, dl = hyp(dx, dy) || 1;
-              const w = 0.45 * (1 - md / 12);
+              let w = 0.45 * (1 - md / 12);
+              if (mk.role === 'ST' && grp === 'D' && bd < 0.4) w = Math.max(w, 0.9); // santrafor yakın markajda
               tx = tx * (1 - w) + (mk.x + (dx / dl) * 2.6) * w;
               ty = ty * (1 - w) + (mk.y + (dy / dl) * 2.6) * w;
             }
@@ -952,12 +993,13 @@
         if (this.r() > 1.9 * dt) continue;
         d.tk++;
         const dq = this.q(d, 'def');
-        const foulP = (0.055 + o.tac.press * 0.015 + (1 - dq) * 0.04 + (this.q(d, 'agg') - 0.6) * 0.03) * [0.6, 1, 1.45][o.tac.tackle];
+        const foulP = (0.055 + o.tac.press * 0.015 + (1 - dq) * 0.04 + (this.q(d, 'agg') - 0.6) * 0.03 + (this.inOwnBox(o, p.x, p.y) ? 0.14 : 0)) * [0.6, 1, 1.45][o.tac.tackle];
         if (this.r() < foulP) { this.foul(d, p); return; }
         const sp = clamp(0.27 + 0.5 * (dq - this.q(p, 'dri') * 0.85) + (p.act && p.act.type === 'dribble' ? 0 : 0.08) + [-0.04, 0, 0.05][o.tac.tackle] + (d.rp.tk || 0) + [-0.04, 0, 0.02][p.s.tac.tempo], 0.08, 0.75);
         if (this.r() < sp) {
           d.tkOk++; p.lost++; o.st.tkW++;
           if (this.r() < 0.6) { this.setOwner(d); d.prot = 0.5; }
+          else if (this.dep(o, d.y) < 0.18 && this.r() < 0.45) { this.say(`${d.name} topu kornere attı.`, 'info', o.i); this.setRestart('corner', p.side, p.x, p.y); }
           else {
             const a = this.r() * Math.PI * 2;
             Object.assign(b, { owner: null, vx: Math.cos(a) * 6, vy: Math.sin(a) * 6, k: 1.2, last: d, lastSide: d.side, pass: null });

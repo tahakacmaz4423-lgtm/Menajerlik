@@ -184,7 +184,7 @@
     ctr: { n: 'Kontra atak', d: 'Derinde kompakt dur, topu kazanınca boşluklara hızla çık.', t: { men: 1, pass: 2, tempo: 2, width: 1, focus: 0, final: 1, shoot: 1, counter: 1, cpress: 0, line: 0, press: 0, tackle: 1 }, r: { ST: 'af', LW: 'iw', RW: 'iw', DM: 'anc' } },
     wing: { n: 'Kanat oyunu', d: 'Sahanın genişliğini kullan, bekler bindirsin, ceza sahasına orta yağdır.', t: { men: 2, pass: 1, tempo: 1, width: 2, focus: 0, final: 2, shoot: 1, counter: 0, cpress: 0, line: 1, press: 1, tackle: 1 }, r: { LB: 'wb', RB: 'wb', LW: 'w', RW: 'w', ST: 'tm' } },
     dir: { n: 'Direkt oyun', d: 'Topu hızla ileri taşı, uzun toplarla forvetleri bul, ikinci toplara bas.', t: { men: 2, pass: 2, tempo: 2, width: 1, focus: 0, final: 2, shoot: 2, counter: 1, cpress: 0, line: 1, press: 1, tackle: 2 }, r: { ST: 'tm', CB: 'bpd' } },
-    blk: { n: 'Kompakt blok', d: 'Derin ve dar dur, orta sahada baskı yap, topu kazanınca hızla çık.', t: { men: 1, pass: 2, tempo: 1, width: 0, focus: 0, final: 1, shoot: 1, counter: 1, cpress: 0, line: 0, press: 1, tackle: 1 }, r: { LB: 'fbd', RB: 'fbd', DM: 'anc', LW: 'dw', RW: 'dw' } },
+    blk: { n: 'Kompakt blok', d: 'Derin ve dar dur, orta sahada baskı yap, topu kazanınca hızla çık.', t: { men: 1, pass: 2, tempo: 1, width: 0, focus: 0, final: 1, shoot: 1, counter: 1, cpress: 0, line: 0, press: 1, tackle: 1 }, r: { DM: 'anc', ST: 'af' } },
   };
   KM.applyPreset = function (t, key) {
     const pr = KM.PRESETS[key];
