@@ -173,7 +173,7 @@
     state.fixtures = KM.makeFixtures(state.order, r);
     const ut = state.teams[teamId];
     state.objective = KM.objective(state, ut);
-    KM.addNews(state, 'Hoş geldin hocam!', `${ut.name} yönetimi seni yeni teknik direktör olarak açıkladı. Yönetimin hedefi: ${KM.objectiveText(state.objective)}. Transfer bütçen: ${KM.money(ut.budget)}.`);
+    KM.addNews(state, 'Hoş geldin hocam!', `${ut.name} yönetimi seni yeni teknik direktör olarak açıkladı. Yönetimin hedefi: ${KM.objectiveText(state.objective)}. Transfer bütçen: ${KM.money(ut.budget)}.`, { from: 'board', type: 'board' });
     return state;
   };
 
@@ -312,7 +312,7 @@
 
   KM.addNews = function (state, title, body, extra) {
     state.news.unshift({ id: 'n' + Date.now() + Math.random().toString(36).slice(2, 6), wk: state.week + 1, season: state.season, title, body, read: false, ...(extra || {}) });
-    if (state.news.length > 40) state.news.length = 40;
+    if (state.news.length > 60) state.news.length = 60;
   };
 
   // ---------- Maç sonrası ----------
@@ -329,8 +329,30 @@
       }
       if (pr.red) { p.ban = 1; p._banNew = true; }
       if (pr.inj) p.inj = pr.inj;
+      else if (pr.played && !(p.inj > 0)) injuryRoll(state, p, pr);
     }
   };
+
+  // Maç sonrası sakatlık (maç motorundan bağımsız): yorgunluk ve antrenman yoğunluğu riski artırır.
+  // p.inj = kaçırılacak maç sayısı, p.injT = sakatlık türü
+  KM.INJURIES = [
+    ['Darbe', 1, 1, 40], ['Kas zorlanması', 1, 2, 25], ['Ayak bileği burkulması', 2, 3, 14], ['Kasık sakatlığı', 2, 4, 7],
+    ['Hamstring sakatlığı', 3, 5, 9], ['Diz bağı zedelenmesi', 6, 10, 3.5], ['Kemik kırığı', 8, 14, 1.5],
+  ];
+  function injuryRoll(state, p, pr) {
+    const user = p.tm === state.user;
+    const trF = user ? (state.training === 'hard' ? 1.3 : state.training === 'light' ? 0.8 : 1) : 1;
+    const chance = (0.014 + Math.max(0, 100 - (pr.energy ?? 80)) * 0.00025) * trF * (p.age >= 32 ? 1.2 : 1);
+    if (Math.random() >= chance) return;
+    const tot = KM.INJURIES.reduce((a, x) => a + x[3], 0);
+    let x = Math.random() * tot, k = 0;
+    while (x > KM.INJURIES[k][3]) x -= KM.INJURIES[k++][3];
+    const [name, a, b] = KM.INJURIES[k];
+    p.inj = rint(Math.random, a, b);
+    p.injT = name;
+    p._injNew = true;
+    if (user) p.injRep = true;
+  }
 
   // Hafta sonu: dinlenme, antrenman, sakatlık/ceza süreleri
   KM.endWeek = function (state) {
@@ -338,23 +360,27 @@
     const tr = state.training;
     const rec = tr === 'light' ? 32 : tr === 'hard' ? 18 : 25;
     const growth = tr === 'light' ? 0.03 : tr === 'hard' ? 0.1 : 0.06;
+    const grew = [];
     for (const id of state.order) {
       const t = state.teams[id];
       for (const p of KM.squad(state, t)) {
         p.cond = Math.min(100, p.cond + (t === userT ? rec : 26));
         if (p.ban > 0 && !p._banNew) p.ban--;
         delete p._banNew;
-        if (p.inj > 0) p.inj--;
+        if (p.inj > 0 && !p._injNew) p.inj--;
+        delete p._injNew;
         if (t === userT) {
           if (p.age <= 24 && p.ovr < p.pot && Math.random() < growth) {
             p.ovr++;
-            if (Math.random() < 0.5) KM.addNews(state, 'Antrenman', `${p.n} antrenmanlarda gelişim gösterdi (güç ${p.ovr}).`);
+            grew.push(`${p.n} (${p.ovr})`);
           } else if (p.age >= 31 && Math.random() < 0.025) p.ovr--;
         }
       }
     }
+    if (grew.length) KM.addNews(state, 'Antrenman raporu', `Bu hafta antrenmanlarda gelişim gösterenler: ${grew.join(', ')}.`, { from: 'asst', type: 'training' });
     state.week++;
     if (KM.mktWeek) KM.mktWeek(state); // transfer pazarı: teklifler, görüşme süreleri, sözleşme uyarıları
+    if (KM.asstWeek) KM.asstWeek(state); // yardımcı antrenör: sakatlık raporu, rakip analizi
   };
 
   // ---------- Transfer ----------
@@ -504,6 +530,7 @@
         if (p.ovr > p.pot) p.pot = p.ovr;
         p.s = { app: 0, g: 0, a: 0, rt: 0 };
         p.cond = 100; p.inj = 0; p.ban = 0;
+        delete p.injT; delete p.injRep;
         const retire = p.age >= 37 || (p.age >= 34 && r() < (p.age - 33) * 0.2);
         if (retire) {
           t.pl = t.pl.filter((id) => id !== p.id);
@@ -530,7 +557,8 @@
     state.sold = {};
     state.fixtures = KM.makeFixtures(state.order, Math.random);
     state.objective = KM.objective(state, state.teams[state.user]);
-    KM.addNews(state, 'Yeni sezon', `${state.season}/${String(state.season + 1).slice(2)} sezonu başlıyor. Yönetimin hedefi: ${KM.objectiveText(state.objective)}.`);
+    KM.addNews(state, 'Yeni sezon', `${state.season}/${String(state.season + 1).slice(2)} sezonu başlıyor. Yönetimin hedefi: ${KM.objectiveText(state.objective)}.`, { from: 'board', type: 'board' });
+    if (KM.sendAnalysis) KM.sendAnalysis(state);
     return summary;
   };
 

@@ -469,14 +469,14 @@
         const x = Math.random() * tot;
         const p = cand[wts.findIndex((w) => w >= x)];
         const o = KM.makeOffer(S, p.id, true);
-        if (o) KM.addNews(S, 'Transfer teklifi', `${S.teams[o.from].name}, ${p.n} için ${KM.money(o.fee)} teklif etti. Transfer > Teklifler bölümünden yanıtla.`, { offer: o.id });
+        if (o) KM.addNews(S, 'Transfer teklifi', `${S.teams[o.from].name}, ${p.n} için ${KM.money(o.fee)} teklif etti. Transfer > Teklifler bölümünden yanıtla.`, { from: 'asst', type: 'offer', offer: o.id });
       }
     }
     // sözleşmesi bitecek oyuncular için uyarı
     const n = S.fixtures.length;
     if (S.week === Math.floor(n / 2) || S.week === n - 6) {
       const exp = KM.squad(S, u).filter((p) => KM.seasonsLeft(S, p) <= 0);
-      if (exp.length) KM.addNews(S, 'Sözleşmesi bitenler', `Sezon sonunda sözleşmesi bitecek oyuncular: ${exp.map((p) => p.n).join(', ')}. Yenilemezsen serbest kalacaklar.`);
+      if (exp.length) KM.addNews(S, 'Sözleşmesi bitenler', `Sezon sonunda sözleşmesi bitecek oyuncular: ${exp.map((p) => p.n).join(', ')}. Yenilemezsen serbest kalacaklar.`, { from: 'asst', type: 'contract' });
     }
   };
 
