@@ -8,7 +8,8 @@
 
   let S = null; // oyun durumu
   let tab = 'home';
-  const sub = { league: 'table', transfer: 'buy' };
+  const sub = { league: 'table', transfer: 'buy', squad: 'xi' };
+  let tacPhase = 'att'; // taktik ekranı: topla / topsuz
   let sel = null; // kadroda seçili oyuncu
   let fxWeek = null;
   let fxMode = 'week', fxTeam = null; // fikstür görünümü
@@ -20,9 +21,6 @@
   let sf = { lg: 'ALL', pos: 'ALL', age: 0, bud: 1 }; // gözlemci taraması
   let warned = false;
 
-  const MEN = ['Savunma', 'Dengeli', 'Hücum'];
-  const PRESS = ['Düşük', 'Orta', 'Yüksek'];
-  const PASS = ['Kısa', 'Karışık', 'Uzun'];
   const TRAIN = { light: 'Hafif', normal: 'Normal', hard: 'Yoğun' };
 
   // ---------- yardımcılar ----------
@@ -361,8 +359,8 @@
     if (/^Transfer/.test(n.title)) return 'transfer';
     return 'info';
   };
-  const TYPE_TR = { analysis: 'Rakip analizi', injury: 'Sakatlık', recovery: 'Sağlık', offer: 'Teklif', transfer: 'Transfer', loan: 'Kiralık', scout: 'Gözlemci', youth: 'Altyapı', contract: 'Sözleşme', result: 'Maç raporu', training: 'Antrenman', board: 'Yönetim', hello: 'Tanışma', info: 'Bilgi' };
-  const MAIL_F = [['all', 'Tümü'], ['unread', 'Okunmamış'], ['analysis', 'Rakip analizi'], ['injury', 'Sakatlık'], ['offer', 'Transfer'], ['scout', 'Gözlemci']];
+  const TYPE_TR = { analysis: 'Rakip analizi', injury: 'Sakatlık', recovery: 'Sağlık', offer: 'Teklif', transfer: 'Transfer', loan: 'Kiralık', scout: 'Gözlemci', youth: 'Altyapı', tactic: 'Taktik raporu', contract: 'Sözleşme', result: 'Maç raporu', training: 'Antrenman', board: 'Yönetim', hello: 'Tanışma', info: 'Bilgi' };
+  const MAIL_F = [['all', 'Tümü'], ['unread', 'Okunmamış'], ['analysis', 'Rakip analizi'], ['tactic', 'Taktik'], ['injury', 'Sakatlık'], ['offer', 'Transfer'], ['scout', 'Gözlemci']];
   const avatar = (f) => `<span class="ava ${f.k}" aria-hidden="true">${esc(f.ini)}</span>`;
   const mailRow = (n) => {
     const f = mailFrom(n);
@@ -390,6 +388,9 @@
       extra = analysisCard(n.data);
       const cur = n.season === S.season && n.data.wk === S.week + 1;
       acts = cur ? `<button class="btn pri" data-act="atip" data-id="${n.id}">Öneriyi uygula</button><button class="btn" data-act="tab" data-tab="squad">Kadro ve taktik</button>` : '<p class="hint">Bu analiz geçmiş bir maça ait.</p>';
+    } else if (ty === 'tactic' && n.data) {
+      extra = tacticCard(n.data);
+      acts = `<button class="btn" data-act="gotac">Taktiğe git</button>`;
     } else if (ty === 'offer') {
       const o = S.mkt && S.mkt.offers.find((x) => x.id === n.offer);
       acts = o ? `<button class="btn pri" data-act="offer" data-id="${o.id}">Teklifi incele · ${o.k === 'loan' ? 'kiralık' : money(o.fee)}</button>` : '<p class="hint">Bu teklif artık geçerli değil.</p>';
@@ -428,6 +429,22 @@
     return `<div class="panel" style="margin-top:12px"><div class="plist" style="padding:4px 8px">${ps.map((p) => `<button class="pl" data-act="player" data-id="${p.id}"><span class="num">${badge(team(p.tm), 22)}</span>${pos(p.pos)}<span class="nm"><b>${esc(p.n)}</b><small>${p.age} yaş · ${esc(p.tm === KM.FA ? 'Serbest' : team(p.tm).short)} · ${KM.estText(S, p)}</small></span>${estOvr(p)}<span class="price">${p.tm === KM.FA ? 'Bedelsiz' : money(KM.askingPrice(S, p))}</span></button>`).join('')}</div></div>`;
   }
 
+  const zoneBar = (z) => `<div class="zbar" aria-label="Atak yönü: sol yüzde ${z.l}, orta yüzde ${z.c}, sağ yüzde ${z.r}"><i style="width:${z.l}%"><span>Sol %${z.l}</span></i><i style="width:${z.c}%"><span>Orta %${z.c}</span></i><i style="width:${z.r}%"><span>Sağ %${z.r}</span></i></div>`;
+  const r1 = (x) => Math.round((x || 0) * 10) / 10;
+  function tacStatRows(a, b) {
+    return cmpRow('Topla oynama', a.poss, b.poss, true) + cmpRow('Gol beklentisi', r1(a.xg), r1(b.xg)) + cmpRow('Şut', a.shots, b.shots)
+      + cmpRow('Orta (isabetli)', a.crsOk || 0, b.crsOk || 0) + cmpRow('Ara pası (isabetli)', a.thrOk || 0, b.thrOk || 0) + cmpRow('Uzun top', a.lng || 0, b.lng || 0)
+      + cmpRow('Rakip yarıda top kazanma', a.hiW || 0, b.hiW || 0) + cmpRow('Hızlı hücum', a.cnt || 0, b.cnt || 0) + cmpRow('Ofsayt', a.offs || 0, b.offs || 0);
+  }
+  function tacticCard(d) {
+    const o = team(d.opp), a = d.st[d.us], b = d.st[1 - d.us];
+    return `<div class="anl"><div class="row" style="gap:10px;margin-bottom:10px">${badge(userT(), 30)}<b style="font:700 22px var(--head)">${d.ga} - ${d.gb}</b>${badge(o, 30)}<span class="mute" style="font-size:13px">${esc(d.form)} · ${esc(KM.presetOf(d.tac) ? KM.PRESETS[KM.presetOf(d.tac)].n : 'Özel taktik')}</span></div>
+      <div class="cmp">${tacStatRows(a, b)}</div>
+      <div class="sec-h" style="margin-top:12px"><h3>Atak yönümüz</h3></div>${zoneBar(KM.zones(a))}
+      <ul class="notes">${d.notes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+      <p class="hint">${esc(d.form)} dizilişine oturma: %${d.fam} → %${d.famNow}</p></div>`;
+  }
+
   function analysisCard(d) {
     const u = userT(), o = team(d.opp);
     const one = (v) => (Math.round(v * 10) / 10).toFixed(1);
@@ -440,7 +457,8 @@
       <div class="sec-h" style="margin-top:14px"><h3>Dikkat edilecek oyuncular</h3></div>
       <div class="toplist">${d.key.map((p) => `<div class="pr">${pos(p.pos)}<span>${esc(p.n)}</span><span class="age">${p.g ? `${p.g} gol` : ''}</span>${ovr(p.ovr)}</div>`).join('')}</div>
       ${d.notes.length ? `<ul class="notes">${d.notes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-      <div class="tipbox"><small>Yardımcı antrenörün önerisi</small><b>${MEN_L[d.tip.men]} oyun · ${PRESS_L[d.tip.press]} pres</b></div>
+      ${d.style ? `<div class="row" style="margin-top:12px;justify-content:space-between"><span class="mute" style="font-size:13px">Oyun kimliği</span><b>${esc(d.style)}</b></div>` : ''}
+      <div class="tipbox"><small>Yardımcı antrenörün önerisi</small><b>${d.tip.v === 2 ? esc(d.tip.txt) : `${MEN_L[d.tip.men]} oyun · ${PRESS_L[d.tip.press]} pres`}</b>${d.tip.v === 2 && d.tip.why ? `<p class="hint" style="margin-top:6px">${esc(d.tip.why)}</p>` : ''}</div>
     </div>`;
   }
 
@@ -458,7 +476,7 @@
       const gl = (si) => ev.filter((e) => e.s === si).map((e) => `<div class="${si ? 'r' : ''}">${esc(surname(e.n))} ${e.m}'${e.t === 'red' ? ' <span class="tag">Kırmızı</span>' : ''}</div>`).join('');
       const st = f.st;
       body = `<div class="scorers"><div>${gl(0)}</div><div>${gl(1)}</div></div>
-        ${st ? `<div class="cmp" style="margin-top:12px">${cmpRow('Topla oynama', st[0].poss, st[1].poss, true)}${cmpRow('Şut', st[0].shots, st[1].shots)}${cmpRow('İsabetli şut', st[0].on, st[1].on)}${cmpRow('Korner', st[0].corners, st[1].corners)}${cmpRow('Faul', st[0].fouls, st[1].fouls)}</div>` : ''}`;
+        ${st ? `<div class="cmp" style="margin-top:12px">${cmpRow('Topla oynama', st[0].poss, st[1].poss, true)}${st[0].xg != null ? cmpRow('Gol beklentisi', r1(st[0].xg), r1(st[1].xg)) : ''}${cmpRow('Şut', st[0].shots, st[1].shots)}${cmpRow('İsabetli şut', st[0].on, st[1].on)}${cmpRow('Korner', st[0].corners, st[1].corners)}${cmpRow('Faul', st[0].fouls, st[1].fouls)}</div>` : ''}`;
     }
     modal(`<button class="x" data-act="close" aria-label="Kapat">${ic('close')}</button><div class="ft"><p class="mute" style="margin:0">${esc(S.leagueName)} · ${w + 1}. hafta</p>
       <div class="score"><div class="t">${badge(H, 40)}${esc(H.short)}<small class="mute">${posOf(H.id)}. sıra</small></div><b>${f.hg == null ? 'vs' : `${f.hg} - ${f.ag}`}</b><div class="t">${badge(A, 40)}${esc(A.short)}<small class="mute">${posOf(A.id)}. sıra</small></div></div>
@@ -468,6 +486,12 @@
 
   // ----- Kadro -----
   function squadTab() {
+    const segs = [['xi', 'İlk 11'], ['tac', 'Taktik']];
+    const head = `<div class="seg" style="margin-bottom:12px">${segs.map(([k, l]) => `<button class="${sub.squad === k ? 'on' : ''}" data-act="ssub" data-k="${k}">${l}</button>`).join('')}</div>`;
+    return head + (sub.squad === 'tac' ? tacticTab() : lineupTab());
+  }
+
+  function lineupTab() {
     const t = userT();
     const slots = KM.FORMATIONS[t.formation];
     const kit = KM.kits(t, { c1: '#ffffff', c2: '#000000' })[0];
@@ -480,7 +504,7 @@
       return `<button class="tok ${sel === id ? 'sel' : ''}" style="left:${sl.x * 100}%;top:${top}%" data-act="pick" data-id="${id}" aria-label="${esc(p.n)}, ${KM.POS_LONG[sl.p]}"><i style="background:${gk ? '#ff9f1c' : kit.fill};border-color:${gk ? '#111' : kit.edge};color:${gk ? '#111' : kit.text}">${p.num}</i><span>${esc(surname(p.n))}</span><em class="${pen > 4 || p.cond < 72 || p.ban > 0 ? 'bad' : ''}">${KM.POS_TR[sl.p]} · ${p.ban > 0 ? 'CEZALI' : Math.round(KM.effOvr(p, sl.p, false))}</em></button>`;
     }).join('');
     const strength = KM.lineupStrength(S, t);
-    const seg = (key, labels) => `<div class="seg" role="group">${labels.map((l, i) => `<button class="${t.tac[key] === i ? 'on' : ''}" data-act="tac" data-k="${key}" data-v="${i}">${l}</button>`).join('')}</div>`;
+    const pk = KM.presetOf(KM.normTac(t.tac)), fam = Math.round(KM.famOf(t));
     const xi = t.xi.map((id, i) => row(S.players[id], { slot: slots[i].p }));
     const bench = t.bench.map((id) => row(S.players[id], {}));
     for (let k = t.bench.length; k < 9; k++) bench.push(`<button class="pl ${sel && sel === 'empty' + k ? 'sel' : ''}" data-act="pick" data-id="empty${k}"><span class="num">–</span><span></span><span class="nm"><b class="mute">Boş yedek yeri</b></span><span></span><span></span></button>`);
@@ -490,12 +514,75 @@
         <div class="mini"><div class="tokbar"><span>Rakip kale ↑</span></div>${toks}</div>
         <p class="hint">Değiştirmek için bir oyuncuya, sonra yerine geçecek oyuncuya dokun.</p>
         <button class="btn sm wide" style="margin-top:8px" data-act="autolineup">En iyi 11’i otomatik seç</button>
-        <div class="tacrow"><label>Oyun anlayışı</label>${seg('men', MEN)}<label>Pres</label>${seg('press', PRESS)}<label>Pas stili</label>${seg('pass', PASS)}</div></div>
+        <button class="tacsum" data-act="ssub" data-k="tac"><span><small>Oyun planı</small><b>${pk ? KM.PRESETS[pk].n : 'Özel taktik'}</b></span><span><small>Taktik oturması</small><b class="${fam < 65 ? 'neg-c' : ''}">%${fam}</b></span>${ic('chev')}</button></div>
       <div class="card" style="padding:8px 10px"><div class="plist">
         <div class="grp"><span>İLK 11</span></div>${xi.join('')}
         <div class="grp"><span>YEDEKLER</span><span>${t.bench.length}/9</span></div>${bench.join('')}
         <div class="grp"><span>KADRO DIŞI</span><span>${res.length}</span></div>${res.join('') || '<div class="empty">Kadro dışı oyuncu yok.</div>'}
       </div></div>`;
+  }
+
+  // ----- Taktik -----
+  const fitCol = (v, o) => (v >= o - 2 ? 'var(--win)' : v >= o - 8 ? 'var(--draw)' : 'var(--loss)');
+  function tacticTab() {
+    const t = userT();
+    KM.fixRoles(t);
+    t.tac = KM.normTac(t.tac);
+    const T = t.tac, slots = KM.FORMATIONS[t.formation];
+    const pk = KM.presetOf(T), fam = Math.round(KM.famOf(t)), fit = KM.tacFit(S, t);
+    const kit = KM.kits(t, { c1: '#ffffff', c2: '#000000' })[0];
+    const shp = KM.shape(t.formation, T, t.roles, tacPhase);
+    const Y = (d) => (0.95 - d * 1.05) * 100;
+    let svg = '';
+    if (tacPhase === 'att') {
+      shp.forEach((o) => { if (o.run) svg += `<line x1="${o.x * 100}" y1="${Y(o.d)}" x2="${o.run.x * 100}" y2="${Y(o.run.d)}" class="runl"/><circle cx="${o.run.x * 100}" cy="${Y(o.run.d)}" r="1.1" class="rund"/>`; });
+    } else {
+      const ds = shp.filter((o, i) => KM.POS_GROUP[slots[i].p] === 'D');
+      const ly = Y(ds.reduce((a, o) => a + o.d, 0) / (ds.length || 1));
+      svg += `<line x1="2" y1="${ly}" x2="98" y2="${ly}" class="linel"/>`;
+      if (T.press === 2) svg += `<rect x="0" y="0" width="100" height="${Y(0.62)}" class="pressz"/>`;
+      else if (T.press === 1) svg += `<rect x="0" y="${Y(0.62)}" width="100" height="${Y(0.42) - Y(0.62)}" class="pressz"/>`;
+    }
+    const toks = t.xi.map((id, i) => {
+      const p = S.players[id], sl = slots[i], o = shp[i];
+      if (!p || !sl) return '';
+      const r = t.roles[i], f = KM.roleFit(p, r, sl.p);
+      const gk = sl.p === 'GK';
+      return `<button class="tok" style="left:${o.x * 100}%;top:${Y(o.d)}%" data-act="trole" data-i="${i}" aria-label="${esc(p.n)}: ${esc(KM.ROLES[r].n)}"><i style="background:${gk ? '#ff9f1c' : kit.fill};border-color:${gk ? '#111' : kit.edge};color:${gk ? '#111' : kit.text};box-shadow:0 0 0 2px ${fitCol(f, p.ovr)}">${p.num}</i><span>${esc(surname(p.n))}</span><em>${esc(KM.ROLES[r].n)}</em></button>`;
+    }).join('');
+    const meter = (v) => `<span class="meter"><i style="width:${v}%;background:${v >= 75 ? 'var(--win)' : v >= 60 ? 'var(--draw)' : 'var(--loss)'}"></i></span>`;
+    const grp = (g) => `<div class="card"><h3>${KM.TAC_G[g]}</h3>${KM.TAC.filter((x) => x.g === g).map((x) => `<div class="tins"><div class="tl"><b>${x.n}</b><span>${x.o[T[x.k]]}</span></div>
+        <div class="seg ${x.o.length > 3 ? 'sm' : ''}" role="group" aria-label="${x.n}">${x.o.map((l, i) => `<button class="${T[x.k] === i ? 'on' : ''}" data-act="tset" data-k="${x.k}" data-v="${i}">${l}</button>`).join('')}</div>
+        <p class="hint">${x.h[T[x.k]]}</p></div>`).join('')}</div>`;
+    return `<div class="card"><h3>Oyun planı <small>${pk ? esc(KM.PRESETS[pk].n) : 'Özel taktik'}</small></h3>
+        <p class="ident">${esc(KM.tacIdentity(T))}</p>
+        <div class="chips">${Object.entries(KM.PRESETS).map(([k, v]) => `<button class="chip ${pk === k ? 'on' : ''}" data-act="preset" data-k="${k}">${v.n}</button>`).join('')}</div>
+        <p class="hint">${pk ? esc(KM.PRESETS[pk].d) : 'Hazır planlardan birini seçip istediğin gibi değiştirebilirsin.'}</p>
+        <div class="kgrid" style="margin-top:12px"><div><small>Taktik oturması · ${esc(t.formation)}</small><b>%${fam}</b>${meter(fam)}</div><div><small>Kadro uyumu</small><b>%${fit.v}</b>${meter(fit.v)}</div></div>
+        ${fit.notes.length ? `<ul class="notes">${fit.notes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+        <p class="hint">Takım bir dizilişte oynadıkça oturur; diziliş değiştirmek uyumu bir süre düşürür. Kadro uyumu, talimatların ve rollerin oyuncuların özelliklerine ne kadar uyduğunu gösterir.</p></div>
+      <div class="card"><h3>Saha <small>Rol değiştirmek için oyuncuya dokun</small></h3>
+        <div class="chips" style="margin-bottom:10px">${Object.keys(KM.FORMATIONS).map((f) => `<button class="chip ${t.formation === f ? 'on' : ''}" data-act="formation" data-f="${f}">${f}</button>`).join('')}</div>
+        <div class="seg" style="margin-bottom:10px">${[['att', 'Topla oynarken'], ['def', 'Topsuz oyunda']].map(([k, l]) => `<button class="${tacPhase === k ? 'on' : ''}" data-act="tphase" data-k="${k}">${l}</button>`).join('')}</div>
+        <div class="mini tshape"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${svg}</svg><div class="tokbar"><span>Rakip kale ↑</span></div>${toks}</div>
+        <p class="hint">${tacPhase === 'att' ? 'Kesikli çizgiler hücumda sık yapılan koşuları gösterir.' : 'Yatay çizgi savunma hattını, gölgeli alan presin başladığı bölgeyi gösterir.'} Oyuncunun çevresindeki halka rol uyumunu gösterir: yeşil iyi, sarı orta, kırmızı zayıf.</p></div>
+      ${grp('att')}${grp('tr')}${grp('def')}`;
+  }
+
+  function roleModal(i) {
+    const t = userT();
+    KM.fixRoles(t);
+    const sl = KM.FORMATIONS[t.formation][i], p = S.players[t.xi[i]];
+    if (!sl || !p) return;
+    const cur = t.roles[i], best = KM.bestRole(p, sl.p), d = KM.detail(p);
+    const opts = KM.rolesFor(sl.p).map((k) => {
+      const r = KM.ROLES[k], f = KM.roleFit(p, k, sl.p);
+      return `<button class="rolebtn ${k === cur ? 'on' : ''}" data-act="setrole" data-i="${i}" data-k="${k}">
+        <span class="rh"><b>${esc(r.n)}</b>${k === cur ? '<span class="tag y">Seçili</span>' : ''}${k === best ? '<span class="tag g">En uygun</span>' : ''}<span class="rf" style="color:${fitCol(f, p.ovr)}">Uyum ${f}</span></span>
+        <span class="rd">${esc(r.d)}</span>
+        <span class="rk">${r.k.map((a) => `${esc(KM.ATTR.LABEL[a])} <b>${d[a]}</b>`).join(' · ')}</span></button>`;
+    }).join('');
+    modal(`<button class="x" data-act="close" aria-label="Kapat">${ic('close')}</button><h2>${esc(p.n)}</h2><p class="mute" style="margin:0 0 12px">${KM.POS_LONG[sl.p]} · Güç ${p.ovr} · Rol seç</p><div class="roles">${opts}</div>`);
   }
 
   function row(p, o) {
@@ -894,16 +981,18 @@
 
   function startMatch() {
     const { fx, us } = prepareWeek();
-    const m = new KM.Match(KM.matchSide(S, team(fx.h)), KM.matchSide(S, team(fx.a)), { userSide: us, autoSub: S.settings.autoSub });
-    live = { m, fx, us, speed: S.settings.speed, paused: false, acc: 0, last: 0, raf: 0, feedN: -1, done: false };
+    const [hs, as] = KM.matchSides(S, fx);
+    const m = new KM.Match(hs, as, { userSide: us, autoSub: S.settings.autoSub });
+    live = { m, fx, us, speed: S.settings.speed, paused: false, acc: 0, last: 0, raf: 0, feedN: -1, done: false, base: { ...m.sides[us].tac } };
     renderMatch();
   }
 
   function quickMatch() {
     const { fx, us } = prepareWeek();
-    const m = new KM.Match(KM.matchSide(S, team(fx.h)), KM.matchSide(S, team(fx.a)), { userSide: us, autoSub: true });
+    const [hs, as] = KM.matchSides(S, fx);
+    const m = new KM.Match(hs, as, { userSide: us, autoSub: true });
     m.runToEnd();
-    live = { m, fx, us, speed: 1, paused: true, acc: 0, last: 0, raf: 0, feedN: -1, done: true, quick: true };
+    live = { m, fx, us, speed: 1, paused: true, acc: 0, last: 0, raf: 0, feedN: -1, done: true, quick: true, base: { ...m.sides[us].tac } };
     fullTime();
   }
 
@@ -977,12 +1066,23 @@
   }
 
   function tacModal() {
-    const L = live, s = L.m.sides[L.us];
+    const L = live, m = L.m, s = m.sides[L.us], o = m.opp(s);
     L.paused = true;
-    const seg = (key, labels) => `<div class="seg">${labels.map((l, i) => `<button class="${s.tac[key] === i ? 'on' : ''}" data-act="mtacset" data-k="${key}" data-v="${i}">${l}</button>`).join('')}</div>`;
-    modal(`<h2>Taktik</h2><p class="mute" style="margin:0 0 10px">${s.short} ${s.goals} - ${L.m.opp(s).goals} ${esc(L.m.opp(s).short)} · ${L.m.minute()}. dakika</p>
+    const T = s.tac;
+    const st = m.result().stats, a = st[L.us], bb = st[1 - L.us];
+    const notes = KM.liveNotes(m, L.us);
+    const seg = (x) => `<div class="tins"><div class="tl"><b>${x.n}</b><span>${x.o[T[x.k]]}</span></div><div class="seg ${x.o.length > 3 ? 'sm' : ''}">${x.o.map((l, i) => `<button class="${T[x.k] === i ? 'on' : ''}" data-act="mtacset" data-k="${x.k}" data-v="${i}">${l}</button>`).join('')}</div></div>`;
+    const changed = KM.TAC.some((x) => T[x.k] !== L.base[x.k]);
+    modal(`<h2>Taktik</h2><p class="mute" style="margin:0 0 10px">${esc(s.short)} ${s.goals} - ${o.goals} ${esc(o.short)} · ${m.minute()}. dakika</p>
+      <div class="cmp">${cmpRow('Topla oynama', a.poss, bb.poss, true)}${cmpRow('Gol beklentisi', r1(a.xg), r1(bb.xg))}${cmpRow('Şut', a.shots, bb.shots)}${cmpRow('Rakip yarıda top kazanma', a.hiW || 0, bb.hiW || 0)}</div>
+      ${KM.zones(a).n >= 2 ? `<div class="sec-h" style="margin-top:10px"><h3>Atak yönümüz</h3></div>${zoneBar(KM.zones(a))}` : ''}
+      <div class="tipbox"><small>Yardımcı antrenör</small>${notes.map((x) => `<p style="margin:4px 0 0">${esc(x)}</p>`).join('')}</div>
+      <div class="sec-h" style="margin-top:14px"><h3>Hızlı talimat</h3></div>
+      <div class="chips">${KM.SHOUTS.map(([k, l]) => `<button class="chip" data-act="shout" data-k="${k}">${l}</button>`).join('')}${changed ? '<button class="chip" data-act="mreset">Maç öncesi plana dön</button>' : ''}</div>
+      <div class="sec-h" style="margin-top:14px"><h3>Diziliş</h3></div>
       <div class="chips">${Object.keys(KM.FORMATIONS).map((f) => `<button class="chip ${s.formation === f ? 'on' : ''}" data-act="mform" data-f="${f}">${f}</button>`).join('')}</div>
-      <div class="tacrow"><label>Oyun anlayışı</label>${seg('men', MEN)}<label>Pres</label>${seg('press', PRESS)}<label>Pas stili</label>${seg('pass', PASS)}</div>
+      <details class="clauses" style="margin-top:12px"><summary>Tüm talimatlar</summary>${KM.TAC.map(seg).join('')}</details>
+      <p class="hint">Maç içindeki değişiklikler yalnızca bu maç için geçerli; kayıtlı taktiğin değişmez.</p>
       <div class="acts"><button class="btn pri" data-act="mresume">Maça dön</button></div>`);
   }
 
@@ -1008,6 +1108,10 @@
       <div class="scorers"><div>${gl(0)}</div><div>${gl(1)}</div></div>
       <div class="cmp">${cmp('Topla oynama', st[0].poss, st[1].poss, true)}${cmp('Şut', st[0].shots, st[1].shots)}${cmp('İsabetli şut', st[0].on, st[1].on)}${cmp('Korner', st[0].corners, st[1].corners)}${cmp('Faul', st[0].fouls, st[1].fouls)}${cmp('Pas isabeti', Math.round((st[0].passOk / (st[0].passes || 1)) * 100), Math.round((st[1].passOk / (st[1].passes || 1)) * 100), true)}</div>
       ${motm ? `<p class="hint" style="text-align:center;margin-top:12px">Maçın oyuncusu: <b>${esc(motm.name)}</b> (${motm.rating})</p>` : ''}
+      <details class="clauses" open style="margin-top:12px"><summary>Taktik analizi</summary>
+        <div class="cmp" style="margin-top:8px">${tacStatRows(st[0], st[1])}</div>
+        <div class="sec-h" style="margin-top:10px"><h3>Atak yönümüz</h3></div>${zoneBar(KM.zones(st[L.us]))}
+        <ul class="notes">${KM.tacNotes(L.res, L.us, L.res.tac[L.us], { energy: L.res.endE[L.us], fam: KM.famOf(userT(), L.res.form[L.us]), formation: L.res.form[L.us] }).slice(0, 4).map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>
       <div class="grp"><span>OYUNCU PUANLARI</span></div>
       <table><tbody>${mine.map((p) => `<tr><td class="l">${esc(p.name)}${p.g ? ` <span class="mute">· ${p.g} gol</span>` : ''}${p.a ? ` <span class="mute">· ${p.a} asist</span>` : ''}</td><td style="width:48px"><b style="color:${p.rating >= 7.5 ? 'var(--acc)' : p.rating >= 6.5 ? 'var(--win)' : p.rating >= 5.8 ? 'var(--draw)' : 'var(--loss)'}">${p.rating.toFixed(1)}</b></td></tr>`).join('')}</tbody></table>
       <div class="acts"><button class="btn pri" data-act="finishweek">Devam</button></div></div>`);
@@ -1028,7 +1132,7 @@
       if (i < others.length) {
         const f = others[i++];
         loading(`Diğer maçlar oynanıyor… ${i}/${others.length}`);
-        const m = new KM.Match(KM.matchSide(S, team(f.h)), KM.matchSide(S, team(f.a)), {});
+        const m = new KM.Match(...KM.matchSides(S, f), {});
         KM.applyResult(S, f, m.runToEnd());
         setTimeout(next, 0);
         return;
@@ -1111,10 +1215,12 @@
     atip: (d) => {
       const n = S.news.find((x) => x.id === d.id);
       if (!n || !n.data) return;
-      const t = userT();
-      t.tac.men = n.data.tip.men; t.tac.press = n.data.tip.press;
-      save(); hub();
-      toast(`Taktik güncellendi: ${MEN_L[n.data.tip.men]} oyun, ${PRESS_L[n.data.tip.press]} pres.`);
+      const t = userT(), tip = n.data.tip;
+      t.tac = KM.normTac(t.tac);
+      if (tip.v === 2) Object.assign(t.tac, tip.set);
+      else { t.tac.men = [1, 2, 3][tip.men] ?? 2; t.tac.press = tip.press; }
+      save(); tab = 'squad'; sub.squad = 'tac'; mailOpen = null; hub(); window.scrollTo(0, 0);
+      toast('Yardımcı antrenörün önerisi taktiğe işlendi.');
     },
     gotr: (d) => { tab = 'transfer'; sub.transfer = d.k; hub(); window.scrollTo(0, 0); },
     fxmode: (d) => { fxMode = d.k; hub(); },
@@ -1138,9 +1244,21 @@
     endseason: seasonEnd,
     pick: (d) => pickPlayer(d.id),
     player: (d, e) => { e.stopPropagation(); playerCard(d.id); },
-    formation: (d) => { const t = userT(); t.formation = d.f; KM.autoLineup(S, t); sel = null; save(); hub(); },
+    formation: (d) => {
+      const t = userT();
+      if (t.formation === d.f) return;
+      t.formation = d.f; KM.autoLineup(S, t); KM.fixRoles(t); sel = null; save(); hub();
+      const fam = Math.round(KM.famOf(t));
+      toast(fam < 70 ? `Takım ${d.f} dizilişine henüz alışık değil (%${fam}). Oynadıkça oturacak.` : `${d.f}: takım bu dizilişe alışık (%${fam}).`);
+    },
+    ssub: (d) => { sub.squad = d.k; sel = null; hub(); window.scrollTo(0, 0); },
+    tphase: (d) => { tacPhase = d.k; hub(); },
+    tset: (d) => { const t = userT(); t.tac = KM.normTac(t.tac); t.tac[d.k] = +d.v; save(); hub(); },
+    preset: (d) => { const t = userT(); KM.applyPreset(t, d.k); save(); hub(); toast(`Oyun planı: ${KM.PRESETS[d.k].n}. Talimatlar ve uygun roller ayarlandı.`); },
+    trole: (d) => roleModal(+d.i),
+    setrole: (d) => { const t = userT(); KM.fixRoles(t); t.roles[+d.i] = d.k; save(); closeModal(); hub(); },
+    gotac: () => { tab = 'squad'; sub.squad = 'tac'; mailOpen = null; hub(); window.scrollTo(0, 0); },
     autolineup: () => { KM.autoLineup(S, userT()); sel = null; save(); hub(); toast('En iyi 11 seçildi (kondisyon dikkate alındı).'); },
-    tac: (d) => { userT().tac[d.k] = +d.v; save(); hub(); },
     lsub: (d) => { sub.league = d.k; hub(); },
     fxw: (d) => { fxWeek = Math.max(0, Math.min(S.fixtures.length - 1, fxWeek + +d.d)); hub(); },
     tsub: (d) => { sub.transfer = d.k; hub(); },
@@ -1308,8 +1426,16 @@
       subsModal();
     },
     mtac: tacModal,
-    mtacset: (d) => { live.m.sides[live.us].tac[d.k] = +d.v; userT().tac[d.k] = +d.v; save(); tacModal(); },
-    mform: (d) => { live.m.setFormation(live.us, d.f); tacModal(); },
+    mtacset: (d) => { live.m.sides[live.us].tac[d.k] = +d.v; tacModal(); },
+    shout: (d) => {
+      const sh = KM.SHOUTS.find((x) => x[0] === d.k);
+      if (!sh) return;
+      sh[2](live.m.sides[live.us].tac);
+      live.m.say(`${live.m.sides[live.us].short} kulübesinden talimat: ${sh[1].toLocaleLowerCase('tr')}.`, 'info', live.us);
+      tacModal(); toast(`Talimat verildi: ${sh[1]}.`);
+    },
+    mreset: () => { Object.assign(live.m.sides[live.us].tac, live.base); tacModal(); toast('Maç öncesi plana dönüldü.'); },
+    mform: (d) => { const t = userT(); live.m.setFormation(live.us, d.f, d.f === t.formation ? t.roles : null); tacModal(); },
     mresume: () => { closeModal(); live.paused = false; },
     finishweek: finishWeek,
   };

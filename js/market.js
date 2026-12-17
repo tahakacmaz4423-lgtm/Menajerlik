@@ -94,7 +94,7 @@
   // ---------- dünya: diğer liglerin kulüpleri ----------
   // Yeni kariyerde ve eski kayıt açıldığında bir kez çalışır. Eski kayıtları bozmaz, yalnızca ekler.
   KM.ensureWorld = function (S) {
-    if (S.mkt) return upgrade(S);
+    if (S.mkt) { const a = upgrade(S), b = KM.tacInit ? KM.tacInit(S) : false; return a || b; }
     S.mkt = { v: 1, neg: {}, lock: {}, offers: [], free: [], seq: 1 };
     S.world = [{ id: S.league, name: S.leagueName, teams: S.order.slice() }];
     for (const id of S.order) S.teams[id].lg = S.league;
@@ -108,6 +108,7 @@
     for (const t of Object.values(S.teams)) for (const id of t.pl) KM.ct(S, S.players[id]);
     KM.wageCap(S, S.teams[S.user]);
     upgrade(S);
+    if (KM.tacInit) KM.tacInit(S);
     return true;
   };
 

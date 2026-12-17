@@ -9,6 +9,8 @@
   const hyp = (x, y) => Math.sqrt(x * x + y * y);
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const ATT = { ST: 1, LW: 1, RW: 1, AM: 1 };
+  // ceza sahasına dolma eğilimi (rol)
+  const CRASH = { cf: 1, tm: 1, af: 1, pf: 0.9, f9: 0.4, ss: 1, am: 0.5, iw: 0.8, w: 0.5, dw: 0.2, b2b: 0.65, cm: 0.35, pm: 0.2, wb: 0.2 };
 
   class Match {
     constructor(home, away, o = {}) {
@@ -30,6 +32,7 @@
       this.sides = [this.mkSide(home, 0), this.mkSide(away, 1)];
       this.sides.forEach((s) => (s.auto = s.i !== this.userSide || !!o.autoSub));
       this.subChecks = [62, 72, 81];
+      this.adaptAt = 55;
       this.kickoff(0, 1.5);
     }
 
@@ -37,14 +40,15 @@
     mkSide(d, i) {
       const s = {
         i, dir: i === 0 ? -1 : 1, id: d.id, name: d.name, short: d.short, c1: d.c1, c2: d.c2,
-        formation: d.formation, tac: Object.assign({ men: 1, press: 1, pass: 1 }, d.tactic),
-        goals: 0, subsLeft: 5, pl: [], bench: [], off: [],
-        st: { shots: 0, on: 0, poss: 0, corners: 0, fouls: 0, yel: 0, red: 0, passes: 0, passOk: 0 },
+        formation: d.formation, tac: KM.normTac(d.tactic), coh: clamp(d.coh ?? (d.fam != null ? d.fam / 100 : 0.85), 0.3, 1),
+        goals: 0, subsLeft: 5, pl: [], bench: [], off: [], wonT: -99, lostT: -99, inF: false, cntT: -99,
+        st: { shots: 0, on: 0, poss: 0, corners: 0, fouls: 0, yel: 0, red: 0, passes: 0, passOk: 0, xg: 0, crs: 0, crsOk: 0, thr: 0, thrOk: 0, lng: 0, lngOk: 0, zl: 0, zc: 0, zr: 0, hiW: 0, offs: 0, cnt: 0, tkW: 0 },
       };
+      s.base = { ...s.tac };
       const slots = KM.FORMATIONS[d.formation];
       d.xi.forEach((p, k) => {
         const pl = this.mkPl(p, s);
-        this.setSlot(pl, slots[k]);
+        this.setSlot(pl, slots[k], d.roles && d.roles[k]);
         pl.played = true;
         s.pl.push(pl);
       });
@@ -53,17 +57,28 @@
     }
     mkPl(p, s) {
       const e = p.cond ?? 100;
+      const a = Object.assign({}, p.attrs), ex = p.ex || {};
+      const fb = { crs: a.pas, hea: a.phy, jmp: a.phy, vis: a.pas, lsh: a.sho, sta: a.phy, agg: a.def, wrk: a.phy, str: a.phy, acc: a.pac };
+      for (const k in fb) a[k] = ex[k] ?? fb[k];
       return {
-        id: p.id, name: p.name, num: p.num, pos: p.pos, ovr: p.ovr, a: p.attrs, side: s.i, s,
+        id: p.id, name: p.name, num: p.num, pos: p.pos, ovr: p.ovr, a, side: s.i, s, rk: null, rp: {},
         x: HW, y: L / 2, vx: 0, vy: 0, tx: HW, ty: L / 2, urg: 0.8, energy: e, startE: e,
         pen: 0, role: p.pos, sx: 0.5, sd: 0.5, cool: 0, prot: 0, runT: 2 + this.r() * 4, run: 0, rd: 0, rxn: 0.5,
         assistFrom: null, played: false, yel: 0, red: false, decT: 0, act: null, spX: null, spY: null,
         g: 0, as: 0, sh: 0, on: 0, pa: 0, paOk: 0, tk: 0, tkOk: 0, lost: 0, sv: 0, inMin: 0, outMin: null,
       };
     }
-    setSlot(pl, slot) {
+    setSlot(pl, slot, rk) {
       pl.role = slot.p; pl.sx = slot.x; pl.sd = slot.d;
       pl.pen = KM.posPenalty(pl.pos, slot.p);
+      pl.rk = rk && KM.ROLES[rk] && KM.ROLES[rk].pos.includes(slot.p) ? rk : KM.defRole(slot.p);
+      pl.rp = KM.roleP(pl.rk);
+    }
+    // ofsayt çizgisi: s takımının hücum yönünde, rakibin son oyuncusu (kaleci hariç), top ve orta saha
+    offLine(s) {
+      let ld = 0;
+      for (const e of this.opp(s).pl) { if (e.role === 'GK') continue; const dd = this.dep(s, e.y); if (dd > ld) ld = dd; }
+      return Math.max(ld, this.dep(s, this.ball.y), 0.5);
     }
 
     // ---------- yardımcılar ----------
@@ -74,7 +89,7 @@
       if (p.side === 0) v += 1.5; // iç saha avantajı
       return clamp(0.6 + ((v - 35) / 60 - 0.6) * this.spread, 0, 1.15);
     }
-    maxSpd(p) { return (5.0 + 3.4 * this.q(p, 'pac')) * (0.85 + 0.15 * p.energy / 100); }
+    maxSpd(p) { return (5.0 + 3.4 * this.q(p, 'pac')) * (0.85 + 0.15 * p.energy / 100) * (p.slowT > this.t ? 0.72 : 1); }
     wx(s, xn) { return s.dir < 0 ? xn * W : (1 - xn) * W; }
     wy(s, d) { return s.dir < 0 ? L * (1 - d) : L * d; }
     dep(s, y) { return s.dir < 0 ? 1 - y / L : y / L; }
@@ -107,11 +122,28 @@
       const dp = this.dep(s, y);
       const dG = hyp(HW - x, this.goalY(s) - y);
       let t = dp * dp * 0.8 + Math.max(0, (22 - dG) / 22) * 0.45;
-      return t * (0.75 + 0.25 * (1 - Math.abs(x - HW) / HW));
+      const c = 1 - Math.abs(x - HW) / HW;
+      return t * (dp < 0.82 ? 0.92 + 0.08 * c : 0.75 + 0.25 * c);
     }
     xg(d, ang, press, sq) {
       const af = clamp(ang / 0.55, 0.15, 1.1);
       return clamp((0.9 * Math.exp(-d / 8) + 0.02) * af * (0.7 + 0.6 * sq) * (1 - 0.25 * press), 0.004, 0.7);
+    }
+    // şutçu ile kale arasındaki savunmacılar pozisyonun kalitesini düşürür
+    crowd(p) {
+      const s = p.s, gy = this.goalY(s);
+      const gx = HW - p.x, gyy = gy - p.y, gl = hyp(gx, gyy) || 1;
+      const half = Math.atan2(GW / 2, gl) + 0.12;
+      let n = 0, box = 0;
+      for (const e of this.opp(s).pl) {
+        if (e.role === 'GK') continue;
+        if (Math.abs(e.x - HW) < 20 && Math.abs(gy - e.y) < 19) box++; // ceza sahası önündeki kalabalık
+        const ex = e.x - p.x, ey = e.y - p.y, el = hyp(ex, ey);
+        if (el > gl || el < 0.5) continue;
+        const c = (ex * gx + ey * gyy) / (el * gl);
+        if (Math.acos(clamp(c, -1, 1)) < half) n++;
+      }
+      return clamp(1 - 0.1 * n, 0.55, 1) * clamp(1.12 - 0.04 * box, 0.78, 1.08);
     }
     say(text, kind, side) {
       this.feed.push({ min: this.minute(), text, kind: kind || 'info', side: side ?? -1 });
@@ -135,12 +167,15 @@
       this.setPiece = null;
       this.setOwner(k, true);
       this.forced = 'pass';
+      this.rsType = 'kick';
       this.pause = pt;
     }
 
     setRestart(type, si, x, y, taker) {
       const s = this.sides[si], o = this.opp(s), b = this.ball;
       const out = s.pl.filter((p) => p.role !== 'GK');
+      this.rsType = type;
+      if (type === 'fk' && !taker) taker = out.reduce((m, p) => (hyp(p.x - x, p.y - y) < hyp(m.x - x, m.y - y) ? p : m), out[0]);
       if (type === 'goalkick') {
         taker = this.gk(s) || out[0];
         x = HW + (this.r() * 2 - 1) * 5; y = this.ownY(s) + s.dir * 5.5;
@@ -211,24 +246,50 @@
     // ---------- top sahipliği ----------
     setOwner(p, quiet) {
       const b = this.ball;
+      if (b.pass && !quiet && b.pass.off && b.pass.to === p) return this.offside(p);
+      let alone = false; // ara pasıyla savunmanın arkasına sarktı
       if (b.pass) {
         const ps = b.pass;
-        if (ps.side === p.side && ps.from !== p) { ps.from.paOk++; ps.from.s.st.passOk++; p.assistFrom = ps.from; }
+        if (ps.side === p.side && ps.from !== p) {
+          ps.from.paOk++; ps.from.s.st.passOk++; p.assistFrom = ps.from;
+          const st = ps.from.s.st;
+          if (ps.kind === 'thru') { st.thrOk++; if (this.dep(p.s, p.y) > this.offLine(p.s) - 0.01) alone = true; }
+          else if (ps.kind === 'cross') st.crsOk++;
+          else if (ps.d > 28) st.lngOk++;
+        }
         else { if (ps.side !== p.side) ps.from.lost++; p.assistFrom = null; }
       } else p.assistFrom = null;
-      if (!quiet && b.lastSide !== p.side) for (const m of this.sides[b.lastSide].pl) m.assistFrom = null;
+      if (!quiet && b.lastSide !== p.side) {
+        for (const m of this.sides[b.lastSide].pl) m.assistFrom = null;
+        const s = p.s;
+        s.wonT = this.t; s.wonDp = this.dep(s, p.y); this.opp(s).lostT = this.t;
+        if (s.wonDp >= 0.5) s.st.hiW++;
+      }
       b.owner = p; b.pass = null; b.air = 0; b.h = 0; b.vx = b.vy = 0; b.shot = null; b.cross = false;
       b.last = p; b.lastSide = p.side;
-      p.decT = 0.2 + this.r() * 0.3; p.act = null; p.prot = 0.35;
+      const T = p.s.tac;
+      p.decT = (0.2 + this.r() * 0.3) * [1.08, 1, 0.85][T.tempo] * (T.counter && this.t - p.s.wonT < 5 ? 0.7 : 1) + (0.85 - p.s.coh) * 0.15;
+      if (p.decT < 0.08) p.decT = 0.08;
+      p.act = null; p.prot = 0.35;
+      if (alone) { p.prot = 0.9; p.decT = 0.12; }
       if (!quiet) this.setPiece = null;
     }
 
+    offside(p) {
+      const s = p.s;
+      s.st.offs++;
+      this.say(`${p.name} ofsaytta.`, 'info', s.i);
+      this.setRestart('fk', 1 - s.i, clamp(p.x, 1, W - 1), clamp(p.y, 1, L - 1));
+    }
+
     // ---------- pas / şut ----------
-    doPass(p, tgt, ptx, pty, air, cross) {
+    doPass(p, tgt, ptx, pty, air, cross, kind) {
       const b = this.ball, s = p.s;
       const d = hyp(ptx - p.x, pty - p.y);
-      const pq = this.q(p, 'pas'), press = this.pressure(p);
-      const err = d * (0.11 - 0.08 * pq) * (1 + press * 0.6) * (air ? 1.2 : 1);
+      const pq = kind === 'cross' ? this.q(p, 'crs') : kind === 'thru' ? (this.q(p, 'pas') + this.q(p, 'vis')) / 2 : this.q(p, 'pas');
+      const press = this.pressure(p);
+      const off = !!tgt && !this.noOff && this.dep(s, tgt.y) > this.offLine(s) + 0.008;
+      const err = d * (0.11 - 0.08 * pq) * (1 + press * 0.6) * (air ? 1.2 : 1) * (1 + (0.85 - s.coh) * 0.5) * (kind ? 1 : [0.85, 1, 1.05][s.tac.pass]) * [0.95, 1, 1.15][s.tac.tempo];
       const ang = this.r() * Math.PI * 2, e = Math.abs(this.gauss()) * err * 0.8;
       const ex = clamp(ptx + Math.cos(ang) * e, -2, W + 2), ey = clamp(pty + Math.sin(ang) * e, -2, L + 2);
       const dd = Math.max(1, hyp(ex - p.x, ey - p.y));
@@ -237,9 +298,18 @@
       if (air) { k = 0.5; v0 = dd * k + 6; b.air = 1; b.airT = 0; b.airDur = Math.log(v0 / 6) / k; }
       else { k = 1.0; v0 = dd * k + 6; b.air = 0; }
       b.owner = null; b.k = k; b.vx = ux * v0; b.vy = uy * v0; b.x = p.x + ux * 0.6; b.y = p.y + uy * 0.6;
-      b.pass = { from: p, to: tgt, side: p.side, tx: ex, ty: ey, fx: p.x, fy: p.y };
+      b.pass = { from: p, to: tgt, side: p.side, tx: ex, ty: ey, fx: p.x, fy: p.y, kind, off, d };
       b.cross = !!cross; b.last = p; b.lastSide = p.side; b.shot = null;
       p.pa++; s.st.passes++;
+      if (kind === 'thru') {
+        s.st.thr++;
+        // savunma arkasına atılan top: savunmacılar dönmek zorunda (yüksek hatta daha uzun)
+        const o = this.opp(s);
+        for (const e of o.pl) if (KM.POS_GROUP[e.role] === 'D' && this.dep(s, e.y) > this.dep(s, tgt.y) - 0.04) e.slowT = this.t + 0.35 + 0.25 * o.tac.line;
+      }
+      else if (kind === 'cross') s.st.crs++;
+      else if (d > 28 && tgt) s.st.lng++;
+      if (off) { p.cool = 0.45; p.act = null; p.decT = 0; this.offside(tgt); return; } // yan hakem bayrağı kaldırır
       p.cool = 0.45; p.act = null; p.decT = 0;
     }
 
@@ -248,11 +318,12 @@
       const gy = this.goalY(s), gk = this.gk(o);
       const d = hyp(HW - p.x, gy - p.y);
       const ang = this.goalAngle(p.x, p.y, gy);
-      const sq = this.q(p, 'sho'), gq = gk ? this.q(gk, 'gk') : 0.2, press = this.pressure(p);
-      let pGoal, pOn;
+      const sq = kind === 'header' ? this.q(p, 'hea') : kind === 'open' && d > 17 ? (this.q(p, 'sho') + this.q(p, 'lsh')) / 2 : this.q(p, 'sho');
+      const gq = gk ? this.q(gk, 'gk') : 0.2, press = this.pressure(p);
+      let pGoal, pOn, xg = 0.76;
       if (kind === 'pen') { pOn = 0.88; pGoal = clamp(0.75 + 0.18 * (sq - gq), 0.55, 0.86); }
       else {
-        let xg = this.xg(d, ang, press, sq);
+        xg = this.xg(d, ang, press, sq) * (kind === 'open' ? this.crowd(p) : 1);
         if (kind === 'header') xg *= 0.6;
         if (kind === 'fk') xg *= 0.7;
         pOn = clamp(0.4 + 0.35 * sq - d * 0.006 - press * 0.08 - (kind === 'header' ? 0.06 : 0), 0.18, 0.88);
@@ -266,7 +337,7 @@
           if (st.t > 0.02 && st.t < 0.6 && st.d < 1.1 && hyp(m.x - p.x, m.y - p.y) < 9 && this.r() < 0.25) { blocker = m; break; }
         }
       }
-      p.sh++; s.st.shots++;
+      p.sh++; s.st.shots++; s.st.xg += kind === 'pen' ? 0.76 : Math.min(0.85, xg * 1.75);
       const rr = this.r();
       const out = blocker ? 'block' : rr < pGoal ? 'goal' : rr < pOn ? 'save' : 'miss';
       if (out === 'goal' || out === 'save') { p.on++; s.st.on++; }
@@ -348,33 +419,46 @@
     }
 
     // ---------- karar ----------
+    xnOf(s, x) { return s.dir < 0 ? x / W : 1 - x / W; }
+
     decide(p, opt) {
-      const s = p.s, r = this.r;
+      const s = p.s, r = this.r, T = s.tac, rp = p.rp;
       const gy = this.goalY(s);
       const dG = hyp(HW - p.x, gy - p.y);
       const press = this.pressure(p);
-      const men = s.tac.men;
+      const m2 = T.men - 2;
       const isGK = p.role === 'GK';
       const passOnly = opt && opt.passOnly;
       const maxD = (opt && opt.maxD) || 60;
-      const nz = 0.12 * (1.3 - this.q(p, 'pas'));
+      const nz = 0.12 * (1.3 - this.q(p, 'pas')) * (1 + (0.85 - s.coh) * 1.6);
       const noise = () => (r() - 0.5) * nz;
+      const win = this.t - s.wonT < 5; // top yeni kazanıldı
+      const ctr = win && T.counter === 1;
+      const opp = this.opp(s);
       let best = { v: -9, type: 'hold' };
 
       if (!isGK && !passOnly && dG < 30) {
         const ang = this.goalAngle(p.x, p.y, gy);
-        const xg = this.xg(dG, ang, press, this.q(p, 'sho'));
-        const v = 4.2 * xg + 0.75 * Math.sqrt(xg) + (men - 1) * 0.05 + (p.role === 'ST' ? 0 : 0.12) + noise();
+        const far = dG > 17;
+        const sq = far ? (this.q(p, 'sho') + this.q(p, 'lsh')) / 2 : this.q(p, 'sho');
+        const xg = this.xg(dG, ang, press, sq) * this.crowd(p);
+        let v = 4.2 * xg + 0.75 * Math.sqrt(xg) + m2 * 0.035 + (rp.sh || 0) + (p.role === 'ST' ? 0 : 0.12) + noise();
+        if (far) v += [-0.08, 0, 0.07][T.shoot];
         if (v > best.v) best = { v, type: 'shot' };
       }
       const dp0 = this.dep(s, p.y);
-      const loss = 0.12 + 0.3 * (1 - dp0); // topu kaybetmenin bedeli (kendi yarı sahada daha pahalı)
-      const fw = 0.75 + 0.12 * (men - 1); // ileri oynama isteği
+      const loss = (0.12 + 0.3 * (1 - dp0)) * [1.06, 1, 0.9][T.tempo] * [1.04, 1, 0.95][T.pass] * (win && !ctr ? 1.2 : 1); // topu kaybetmenin bedeli
+      const fw = 0.75 + 0.045 * m2 + [-0.02, 0, 0.05][T.tempo] + (rp.fw || 0) + (ctr ? 0.2 : win ? -0.08 : 0); // ileri oynama isteği
+      const offL = this.noOff ? 9 : this.offLine(s);
+      const careless = r() < 0.12 * (1.3 - this.q(p, 'pas'));
+      const lpB = [-0.07, 0, 0.06][T.pass] + (rp.lp || 0) + (ctr ? 0.04 : 0);
+      const spB = [0.03, 0, -0.015][T.pass];
       for (const m of s.pl) {
         if (m === p) continue;
         const lx = clamp(m.x + m.vx * 0.55, 1, W - 1), ly = clamp(m.y + m.vy * 0.55, 1, L - 1);
         const d = hyp(lx - p.x, ly - p.y);
         if (d < 5 || d > maxD) continue;
+        if (!careless && this.dep(s, m.y) > offL + 0.008 + 0.045 * (1.25 - this.q(p, 'vis'))) continue; // ofsayttaki oyuncuya pas verilmez (zamanlama hatası olabilir)
         const thr = this.threat(s, lx, ly);
         const rg = this.passRisk(p, lx, ly, m, false, d);
         const ra = d > 20 ? this.passRisk(p, lx, ly, m, true, d) : 1;
@@ -383,10 +467,64 @@
         let v = (1 - risk) * (thr + fw * (this.dep(s, ly) - dp0)) - risk * loss;
         if (m.role === 'GK') v -= 0.2;
         else if (m.role === 'ST') v -= 0.13; // her top santrafora gitmesin
-        if (d > 28) v += s.tac.pass === 2 ? 0.04 : s.tac.pass === 0 ? -0.06 : 0;
-        else if (d < 16 && s.tac.pass === 0) v += 0.02;
+        if (d > 28) v += lpB + (air && m.rp.tg ? m.rp.tg : 0);
+        else if (d < 16) v += spB + (m.rp.rc || 0);
+        if (T.width === 2 && Math.abs(lx - HW) > 14 && this.dep(s, ly) > 0.55) v += 0.03;
+        if (T.focus && this.dep(s, ly) > 0.4) {
+          const xn = this.xnOf(s, lx);
+          if ((T.focus === 1 && xn < 0.38) || (T.focus === 3 && xn > 0.62)) v += 0.05;
+          else if (T.focus === 2 && xn > 0.3 && xn < 0.7) v += 0.03;
+        }
         v += noise();
         if (v > best.v) best = { v, type: 'pass', m, lx, ly, air };
+      }
+      // ara pası: koşu yapan arkadaşın önündeki boşluğa
+      if (!isGK && !passOnly && !this.noOff && dp0 > 0.3) {
+        const thB = (rp.th || 0) + [0.04, 0, -0.03][T.final] + [0, 0, 0.02][T.tempo] + (T.pass === 2 ? 0.02 : 0) + (ctr ? 0.05 : 0) - 0.04;
+        for (const m of s.pl) {
+          if (m === p || m.role === 'GK') continue;
+          const mdp = this.dep(s, m.y);
+          if (mdp > offL + 0.008 || mdp < dp0 - 0.03 || mdp < 0.45 || !(m.run > 0)) continue;
+          const fwd = s.dir * m.vy;
+          if (fwd < 2) continue;
+          const lead = 1.0 + 0.3 * r();
+          const room = (0.88 - mdp) * L; // arkadaki boşluk (metre)
+          const fd = clamp(Math.max(fwd * lead, room * 0.55), 4, 16);
+          const lx = clamp(m.x + m.vx * lead * 0.5 + (HW - m.x) * 0.12, 2, W - 2);
+          const ly = clamp(m.y + s.dir * fd, 2, L - 2);
+          if (this.dep(s, ly) > 0.96 || this.dep(s, ly) < offL - 0.06) continue; // savunmanın arkasındaki boşluğa
+          const d = hyp(lx - p.x, ly - p.y);
+          if (d < 8 || d > 45) continue;
+          const rg = this.passRisk(p, lx, ly, m, false, d);
+          const ra = d > 18 ? this.passRisk(p, lx, ly, m, true, d) + [0.08, 0.03, 0][T.pass] : 1; // savunmanın üstünden
+          const air = ra < rg;
+          let risk = air ? ra : rg;
+          const tm = hyp(lx - m.x, ly - m.y) / this.maxSpd(m);
+          let td = 99;
+          for (const e of opp.pl) { const t2 = hyp(lx - e.x, ly - e.y) / this.maxSpd(e) + (e.role === 'GK' ? 0.15 : 0.25); if (t2 < td) td = t2; }
+          if (td < tm) risk = 1 - (1 - risk) * (1 - clamp((tm - td) * 0.8 + 0.25, 0, 0.9));
+          const v = (1 - risk) * (this.threat(s, lx, ly) + fw * (this.dep(s, ly) - dp0)) - risk * loss + thB + noise();
+          if (v > best.v) best = { v, type: 'thru', m, lx, ly, air };
+        }
+      }
+      // orta: kanattan ceza sahasındaki arkadaşa
+      if (!isGK && !passOnly && Math.abs(p.x - HW) > 12 && dp0 > 0.68) {
+        let tg = null, ts = -9, nb = 0;
+        for (const m of s.pl) {
+          if (m === p || m.role === 'GK') continue;
+          const md = this.dep(s, m.y), mf = this.dep(s, m.y + m.vy * 0.8);
+          if (Math.max(md, mf) < 0.79 || Math.abs(m.x - HW) > 14 || md > offL + 0.008) continue;
+          nb++;
+          let near = 0;
+          for (const e of opp.pl) if (hyp(e.x - m.x, e.y - m.y) < 3) near++;
+          const sc = 0.5 * this.q(m, 'hea') + 0.3 * this.q(m, 'jmp') + 0.2 * this.q(m, 'str') - 0.1 * near + (m.rp.tg || 0);
+          if (sc > ts) { ts = sc; tg = m; }
+        }
+        if (tg) {
+          const v = 0.2 + 0.07 * Math.min(3, nb) + 0.3 * (ts - 0.55) + 0.12 * (this.q(p, 'crs') - 0.6) + [-0.1, 0, 0.1][T.final] + (rp.cr || 0) + [-0.03, 0, 0.03][T.width] + noise();
+          const cd = Math.max(this.dep(s, tg.y) + 0.02, 0.86 + this.r() * 0.06);
+          if (v > best.v) best = { v, type: 'cross', m: tg, lx: clamp(tg.x + (HW - tg.x) * 0.3, HW - 10, HW + 10), ly: this.wy(s, Math.min(cd, 0.95)) };
+        }
       }
       if (!isGK && !passOnly) {
         const dr = this.dribbleDir(p, gy);
@@ -394,7 +532,7 @@
         const dq = this.q(p, 'dri');
         const sp = clamp(dr.space / 8, 0, 1);
         const lp = clamp(0.05 + press * 0.5 * (1.25 - dq) + (1 - sp) * 0.15, 0.03, 0.75);
-        const v = (1 - lp) * (this.threat(s, ax, ay) * (0.9 + 0.1 * sp) + fw * (this.dep(s, ay) - dp0)) - lp * loss + noise();
+        const v = (1 - lp) * (this.threat(s, ax, ay) * (0.9 + 0.1 * sp) + fw * (this.dep(s, ay) - dp0)) - lp * loss + (rp.dr || 0) + (ctr ? 0.03 : 0) + [-0.03, 0, 0.02][T.tempo] + (T.pass === 0 ? -0.02 : 0) + noise();
         if (v > best.v) best = { v, type: 'dribble', ax, ay };
       }
       if (!passOnly && dp0 < 0.3 && press > 0.6) {
@@ -404,6 +542,8 @@
 
       if (best.type === 'shot') this.doShot(p, 'open');
       else if (best.type === 'pass') this.doPass(p, best.m, best.lx, best.ly, best.air);
+      else if (best.type === 'thru') this.doPass(p, best.m, best.lx, best.ly, best.air, false, 'thru');
+      else if (best.type === 'cross') this.doPass(p, best.m, best.lx, best.ly, true, true, 'cross');
       else if (best.type === 'dribble') { p.act = { type: 'dribble' }; p.tx = best.ax; p.ty = best.ay; p.decT = 0.35 + r() * 0.4; }
       else if (best.type === 'clear') {
         const tx = clamp(p.x + (r() - 0.5) * 30, 4, W - 4), ty = clamp(p.y + s.dir * (30 + r() * 15), 3, L - 3);
@@ -412,6 +552,11 @@
     }
 
     decideForced(p) {
+      this.noOff = this.rsType === 'throw' || this.rsType === 'goalkick' || this.rsType === 'corner';
+      this.forcedAct(p);
+      this.noOff = false;
+    }
+    forcedAct(p) {
       const f = this.forced;
       this.forced = null;
       const s = p.s, gy = this.goalY(s);
@@ -461,6 +606,7 @@
       const gl = hyp(gx, gyv) || 1;
       gx /= gl; gyv /= gl;
       if (gl > 30) { gx *= 0.35; const n = hyp(gx, gyv); gx /= n; gyv /= n; }
+      if (p.rp.ax < 0 && Math.abs(p.x - HW) > 12 && this.dep(p.s, p.y) < 0.86) { gx = 0; gyv = p.s.dir; } // kanat oyuncusu çizgiden gider
       const base = Math.atan2(gyv, gx);
       let best = { x: gx, y: gyv, space: 0, sc: -1 };
       for (const off of [0, 0.5, -0.5, 1.0, -1.0]) {
@@ -515,6 +661,10 @@
         this.subChecks.shift();
         for (const s of this.sides) if (s.auto) this.aiSubs(s);
       }
+      if (mn >= this.adaptAt) {
+        this.adaptAt += 5;
+        for (const s of this.sides) if (s.i !== this.userSide) this.aiAdapt(s, mn);
+      }
       if (this.pause > 0) {
         this.pause -= dt;
         if (!this.celebrate) { this.updateTargets(); this.movePlayers(dt); this.stickBall(); }
@@ -531,7 +681,35 @@
       this.checkControl();
       const ps = this.ball.owner ? this.ball.owner.side : this.ball.lastSide;
       this.sides[ps].st.poss += dt;
+      this.trackZones();
       if (this.setPiece && this.t > this.setPiece.until) this.setPiece = null;
+    }
+
+    // son üçüncü bölgeye girişler (sol / orta / sağ) ve hızlı hücumlar
+    trackZones() {
+      const own = this.ball.owner;
+      if (!own) return;
+      const s = own.s, dp = this.dep(s, own.y);
+      this.opp(s).inF = false;
+      if (dp > 0.6) {
+        const xn = this.xnOf(s, own.x);
+        if (xn < 0.36) s.st.zl += DT; else if (xn > 0.64) s.st.zr += DT; else s.st.zc += DT;
+      }
+      if (!s.inF && dp > 0.67) {
+        s.inF = true;
+        if (this.t - s.wonT < 6 && s.wonDp < 0.5 && s.cntT !== s.wonT) { s.st.cnt++; s.cntT = s.wonT; }
+      } else if (s.inF && dp < 0.55) s.inF = false;
+    }
+
+    // yapay zekâ: skora göre maç içinde taktik değiştirir
+    aiAdapt(s, mn) {
+      const diff = s.goals - this.opp(s).goals, b = s.base, T = s.tac;
+      const prev = T.men;
+      Object.assign(T, b);
+      if (diff < 0 && mn >= 60) { T.men = Math.min(4, b.men + (mn >= 75 || diff <= -2 ? 2 : 1)); T.tempo = 2; if (mn >= 75) T.final = 2; }
+      else if (diff > 0 && mn >= 70) { T.men = Math.max(0, b.men - 1); T.tempo = 0; if (mn >= 80) T.line = Math.min(b.line, 1); }
+      if (T.men > prev && T.men >= 3) this.say(`${s.name} oyunun ağırlığını hücuma veriyor.`, 'info', s.i);
+      else if (T.men < prev && T.men <= 1) this.say(`${s.name} geri çekilip skoru korumaya çalışıyor.`, 'info', s.i);
     }
 
     updateBall(dt) {
@@ -615,13 +793,15 @@
       if (own && this.pause <= 0) {
         const ds = this.opp(own.s);
         const bdd = this.dep(ds, b.y);
-        const cand = ds.pl.filter((p) => p.role !== 'GK').map((p) => ({ p, d: hyp(p.x - own.x, p.y - own.y) })).sort((x, y) => x.d - y.d);
+        const cand = ds.pl.filter((p) => p.role !== 'GK').map((p) => ({ p, d: hyp(p.x - own.x, p.y - own.y) })).sort((x, y) => x.d - (x.p.rp.pr || 0) * 4 - (y.d - (y.p.rp.pr || 0) * 4));
         const lvl = ds.tac.press;
+        const cp = ds.tac.cpress && this.t - ds.lostT < 3.5;
         let n = 0;
         if (cand[0] && (cand[0].d < 14 || lvl === 2 || bdd < 0.5)) n = 1;
         if (lvl === 0 && bdd > 0.55) n = cand[0] && cand[0].d < 8 ? 1 : 0;
         if (lvl === 2 && cand[1] && cand[1].d < 16) n = 2;
         if (lvl === 1 && bdd < 0.35 && cand[1] && cand[1].d < 10) n = 2;
+        if (cp) { let k = 0; while (k < 3 && cand[k] && cand[k].d < 17) k++; n = Math.max(n, k); }
         if (own.role === 'GK' && this.inOwnBox(own.s, own.x, own.y)) n = 0;
         for (let i = 0; i < n; i++) press[ds.i].push(cand[i].p);
       }
@@ -634,6 +814,7 @@
         let lastDef = 0;
         for (const e of o.pl) { if (e.role === 'GK') continue; const dd = this.dep(s, e.y); if (dd > lastDef) lastDef = dd; }
         const offLine = Math.max(lastDef, bd, 0.5);
+        const wideBall = att && own && Math.abs(b.x - HW) > 11 && bd > 0.62;
         for (const p of s.pl) {
           if (own === p) continue;
           if ((sp || (this.setPiece && b.air)) && this.setPieceTarget(p)) continue;
@@ -649,28 +830,64 @@
           }
           if (p.role === 'GK') {
             p.tx = HW + (b.x - HW) * 0.18;
-            p.ty = this.ownY(s) + s.dir * (1.5 + Math.max(0, bd - 0.35) * 9);
+            p.ty = this.ownY(s) + s.dir * (1.5 + Math.max(0, bd - 0.35) * (p.rp.sk ? 13 + s.tac.line * 3 : 9));
             p.urg = 0.7;
             continue;
           }
-          const grp = KM.POS_GROUP[p.role];
-          let d = p.sd * 0.72 + 0.08 + (bd - 0.5) * 0.42 + (s.tac.men - 1) * 0.05 + (att ? 0.07 : -0.05);
+          const grp = KM.POS_GROUP[p.role], rp = p.rp, T = s.tac, m2 = T.men - 2;
+          const lineD = [-0.04, 0, 0.055][T.line];
+          let d = p.sd * 0.72 + 0.08 + (bd - 0.5) * 0.42 + m2 * 0.035 + (att ? 0.07 : -0.05);
           let xn = p.sx + (bxn - 0.5) * (att ? 0.25 : 0.4);
           let urg = att ? 0.75 : 0.82;
           if (!att) {
-            xn = 0.5 + (xn - 0.5) * 0.82;
-            const lim = grp === 'D' ? bd - 0.03 : grp === 'O' ? bd + 0.12 : bd + 0.3;
+            d += (grp === 'D' ? 0.05 + lineD : grp === 'O' ? 0.02 + lineD * 0.6 : lineD * 0.3) + (rp.dd || 0) + (T.press === 0 && grp !== 'D' ? -0.03 : T.press === 2 && grp === 'F' ? 0.03 : 0);
+            xn = 0.5 + (xn - 0.5) * [0.72, 0.8, 0.84][T.line];
+            const lim = grp === 'D' ? bd - 0.03 : grp === 'O' ? bd + 0.12 : bd + (T.press === 0 ? 0.18 : 0.3);
+            if (grp === 'D') d = Math.max(d, [0.13, 0.14, 0.15][T.line] + (rp.dd || 0)); // savunma hattı kale çizgisine yapışmaz
+            else if (grp === 'O') d = Math.max(d, [0.2, 0.22, 0.24][T.line] + (rp.dd || 0));
             d = Math.min(d, lim);
           } else {
-            const runner = ATT[p.role] ? 1 : p.role === 'CM' ? 0.55 : (p.role === 'LB' || p.role === 'RB') && s.tac.men === 2 ? 0.6 : 0;
+            d += (rp.ad || 0) + (grp === 'D' ? lineD * 0.6 : 0);
+            xn = 0.5 + (xn - 0.5) * [0.8, 1, 1.18][T.width];
+            if (rp.ax > 0) xn += (0.5 - xn) * rp.ax;
+            else if (rp.ax < 0) xn += ((xn < 0.5 ? 0.05 : 0.95) - xn) * -rp.ax;
+            if (T.focus === 1 || T.focus === 3) xn += (T.focus === 1 ? -0.06 : 0.06) * (grp === 'D' ? 0.4 : 1);
+            else if (T.focus === 2 && grp !== 'D') xn = 0.5 + (xn - 0.5) * 0.88;
+            if (rp.hold != null) d = Math.min(d, rp.hold + (bd - 0.5) * 0.3 + m2 * 0.02);
+            if (rp.drop != null) d = Math.min(d, rp.drop + (bd - 0.5) * 0.25);
+            let runner = rp.run ?? (ATT[p.role] ? 1 : p.role === 'CM' ? 0.55 : 0);
+            if (rp.fbs) runner = m2 >= 1 ? 0.5 + 0.15 * m2 : m2 === 0 ? 0.35 : 0.08;
+            if ((T.focus === 1 && p.sx < 0.35) || (T.focus === 3 && p.sx > 0.65)) runner *= 1.25;
+            const ctr = T.counter === 1 && this.t - s.wonT < 4;
             if (runner) {
+              if (ctr && p.run <= 0 && this.t - s.wonT < 0.06) p.runT = 0; // kontra: top kazanılır kazanılmaz koşu
               if (p.run <= 0 && p.runT <= 0) {
-                p.runT = 3 + this.r() * 4;
-                if (this.r() < (0.55 + (s.tac.men - 1) * 0.1) * runner) { p.run = 2.4; p.rd = Math.min(offLine + 0.09, 0.94); p.rxn = clamp(p.sx + (0.5 - p.sx) * (p.role === 'ST' ? 0.2 : 0.6) + (this.r() - 0.5) * 0.3, 0.12, 0.88); }
+                p.runT = (3 + this.r() * 4) * [1.1, 1, 0.85][T.tempo];
+                if (this.r() < clamp((0.55 + m2 * 0.08) * runner * (ctr ? 1.6 : 1), 0, 0.95)) {
+                  p.run = 2.4; p.rd = Math.min(offLine + 0.07 + (rp.rdx || 0), 0.94);
+                  // yüksek hatta koşu: en yakın savunmacı geç tepki verir (hız farkı önemli)
+                  if (o.tac.line > 0 && this.dep(s, p.y) > 0.5) {
+                    let e = null, ed = 14;
+                    for (const x of o.pl) { if (KM.POS_GROUP[x.role] !== 'D') continue; const dd = hyp(x.x - p.x, x.y - p.y); if (dd < ed) { ed = dd; e = x; } }
+                    if (e) e.slowT = Math.max(e.slowT || 0, this.t + o.tac.line * (0.2 + clamp(this.q(p, 'acc') - this.q(e, 'pac') + 0.15, 0, 0.45)));
+                  }
+                  const rin = rp.rin ?? (p.role === 'ST' ? 0.2 : 0.6);
+                  p.rxn = clamp(p.sx + (0.5 - p.sx) * rin + (this.r() - 0.5) * 0.3, 0.08, 0.92);
+                }
               }
               if (p.run > 0) { d = Math.max(d, p.rd); xn = p.rxn; urg = 1; }
             }
-            d = Math.min(d, offLine + 0.01);
+            // top kanatta ve ileride: ceza sahasına dolanlar
+            if (wideBall && !(p.run > 0)) {
+              const cw = (CRASH[p.rk] || 0) * [0.6, 1, 1.35][T.final] + m2 * 0.08;
+              if (cw >= 0.6) {
+                const left = this.xnOf(s, b.x) < 0.5;
+                d = Math.max(d, Math.min(offLine - 0.005, 0.9));
+                xn = p.role === 'ST' ? (left ? 0.44 : 0.56) : (left ? 0.6 : 0.4) + (this.r() - 0.5) * 0.02;
+                urg = 0.95;
+              }
+            }
+            if (!(p.run > 0)) d = Math.min(d, offLine + 0.004);
           }
           d = clamp(d, grp === 'D' ? 0.05 : 0.1, 0.93);
           let tx = this.wx(s, clamp(xn, 0.04, 0.96)), ty = this.wy(s, d);
@@ -706,7 +923,8 @@
           p.vx += (dvx - p.vx) * a; p.vy += (dvy - p.vy) * a;
           p.x = clamp(p.x + p.vx * dt, -1.5, W + 1.5); p.y = clamp(p.y + p.vy * dt, -2, L + 2);
           const inten = Math.min(1, hyp(p.vx, p.vy) / vm);
-          p.energy = Math.max(0, p.energy - dt * drainK * (0.045 + 0.11 * inten * inten) * (1.25 - 0.5 * this.q(p, 'phy')));
+          const T = s.tac, iF = 1 + (T.press === 2 ? 0.14 : T.press === 0 ? -0.04 : 0) + (T.tempo === 2 ? 0.05 : T.tempo === 0 ? -0.02 : 0) + (T.cpress ? 0.07 : 0) + (T.men - 2) * 0.02;
+          p.energy = Math.max(0, p.energy - dt * drainK * (0.045 + 0.11 * inten * inten) * (1.25 - 0.5 * this.q(p, 'sta')) * iF);
         }
       // aynı takımdan oyuncular üst üste binmesin
       for (const s of this.sides) {
@@ -734,11 +952,11 @@
         if (this.r() > 1.9 * dt) continue;
         d.tk++;
         const dq = this.q(d, 'def');
-        const foulP = 0.055 + o.tac.press * 0.015 + (1 - dq) * 0.04;
+        const foulP = (0.055 + o.tac.press * 0.015 + (1 - dq) * 0.04 + (this.q(d, 'agg') - 0.6) * 0.03) * [0.6, 1, 1.45][o.tac.tackle];
         if (this.r() < foulP) { this.foul(d, p); return; }
-        const sp = clamp(0.27 + 0.5 * (dq - this.q(p, 'dri') * 0.85) + (p.act && p.act.type === 'dribble' ? 0 : 0.08), 0.08, 0.72);
+        const sp = clamp(0.27 + 0.5 * (dq - this.q(p, 'dri') * 0.85) + (p.act && p.act.type === 'dribble' ? 0 : 0.08) + [-0.04, 0, 0.05][o.tac.tackle] + (d.rp.tk || 0) + [-0.04, 0, 0.02][p.s.tac.tempo], 0.08, 0.75);
         if (this.r() < sp) {
-          d.tkOk++; p.lost++;
+          d.tkOk++; p.lost++; o.st.tkW++;
           if (this.r() < 0.6) { this.setOwner(d); d.prot = 0.5; }
           else {
             const a = this.r() * Math.PI * 2;
@@ -758,7 +976,7 @@
       let card = null;
       const r = this.r();
       if (r < 0.012) card = 'red';
-      else if (r < 0.2) { d.yel++; card = d.yel >= 2 ? 'red' : 'yellow'; }
+      else if (r < 0.2 * [0.8, 1, 1.3][s.tac.tackle]) { d.yel++; card = d.yel >= 2 ? 'red' : 'yellow'; }
       if (card === 'yellow') {
         s.st.yel++;
         this.events.push({ type: 'yellow', min, side: s.i, pid: d.id, name: d.name });
@@ -806,15 +1024,16 @@
       if (!cands.length) return;
       if (b.air) {
         let tot = 0;
-        for (const c of cands) { c.w = c.gkBox ? 3 : (0.4 + this.q(c.p, 'phy')) * (c.p.side !== b.lastSide ? 1.15 : 1); tot += c.w; }
+        for (const c of cands) { c.w = c.gkBox ? 3 : (0.4 + (this.q(c.p, 'hea') + this.q(c.p, 'jmp') + this.q(c.p, 'phy')) / 3) * (c.p.side !== b.lastSide ? 1.15 : 1); tot += c.w; }
         let r = this.r() * tot, win = cands[0];
         for (const c of cands) { r -= c.w; if (r <= 0) { win = c; break; } }
         const w = win.p, ws = w.s;
         const pass = b.pass;
         if (win.gkBox && w.side !== b.lastSide) { this.setOwner(w); w.decT = 1.0; w.prot = 2; return; }
+        if (pass && pass.off && pass.to === w) { this.offside(w); return; }
         if (w.side === b.lastSide && b.cross && hyp(HW - w.x, this.goalY(ws) - w.y) < 16) {
           w.assistFrom = pass && pass.from !== w ? pass.from : null;
-          if (pass) { pass.from.paOk++; ws.st.passOk++; }
+          if (pass) { pass.from.paOk++; ws.st.passOk++; if (pass.kind === 'cross') ws.st.crsOk++; }
           b.pass = null;
           this.doShot(w, 'header');
           return;
@@ -872,7 +1091,7 @@
         inn.x = out.x; inn.y = out.y;
         s.pl[oi] = inn;
       } else {
-        this.setSlot(inn, { p: slotOf.role, x: slotOf.sx, d: slotOf.sd });
+        this.setSlot(inn, { p: slotOf.role, x: slotOf.sx, d: slotOf.sd }, slotOf.rk);
         inn.x = out.x; inn.y = out.y;
         s.pl[idx] = inn;
       }
@@ -888,7 +1107,7 @@
       return true;
     }
 
-    setFormation(si, f) {
+    setFormation(si, f, roles) {
       const s = this.sides[si];
       const slots = KM.FORMATIONS[f];
       if (!slots) return;
@@ -906,7 +1125,7 @@
           const v = p.ovr - KM.posPenalty(p.pos, slots[i].p) + (p.role === 'GK' && slots[i].p === 'GK' ? 50 : 0);
           if (v > bv) { bv = v; best = p; }
         }
-        if (best) { used.add(best); this.setSlot(best, slots[i]); filled++; }
+        if (best) { used.add(best); this.setSlot(best, slots[i], roles && roles[i]); filled++; }
       }
     }
 
@@ -942,8 +1161,9 @@
       for (const s of this.sides)
         for (const p of [...s.pl, ...s.off, ...s.bench])
           players.push({ id: p.id, side: s.i, name: p.name, pos: p.role, played: p.played, energy: p.played ? p.energy : Math.min(100, p.startE + 10), g: p.g, a: p.as, rating: p.played ? this.rating(p, s) : 0, red: p.red });
-      const stats = this.sides.map((s) => ({ ...s.st, poss: Math.round((s.st.poss / tot) * 100) }));
-      return { hg: h.goals, ag: a.goals, events: this.events, stats, players };
+      const stats = this.sides.map((s) => ({ ...s.st, xg: Math.round(s.st.xg * 100) / 100, zl: Math.round(s.st.zl), zc: Math.round(s.st.zc), zr: Math.round(s.st.zr), poss: Math.round((s.st.poss / tot) * 100) }));
+      const endE = this.sides.map((s) => { const o = s.pl.filter((p) => p.role !== 'GK'); return Math.round(o.reduce((x, p) => x + p.energy, 0) / (o.length || 1)); });
+      return { hg: h.goals, ag: a.goals, events: this.events, stats, players, tac: this.sides.map((s) => ({ ...s.tac })), form: this.sides.map((s) => s.formation), endE };
     }
   }
 

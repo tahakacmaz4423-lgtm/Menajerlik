@@ -33,9 +33,23 @@ Kalanlar:
 - Yönetim mesajları (hedef uyarısı, bütçe kararı) şimdilik yalnızca
   karşılama ve yeni sezon mesajlarından ibaret.
 
+## Taktik
+
+- Yapıldı: 12 talimat, 24 oyuncu rolü, 6 hazır plan, diziliş oturması,
+  kadro uyumu, maç içi hızlı talimatlar, maç sonu taktik raporu,
+  rakip stiline göre yardımcı antrenör önerisi, yapay zekâ takım kimlikleri.
+- Maç motoru artık orta, ara pası, şut ve ikili mücadelede ayrıntılı
+  özellikleri (orta, kafa, vizyon, uzaktan şut, dayanıklılık, agresiflik
+  vb.) kullanıyor; kalan özellikler ileride bağlanabilir.
+- Korner sayısı maç başına 1'in altında; gerçek değerlerin çok altında.
+- Faul sayısı düşük (takım başına 1–2).
+- İki takımın da "Topa sahip ol" oynadığı maçlar az gollü geçiyor.
+- Duran top taktikleri (korner ve serbest vuruş planları) yok.
+- Antrenman ile taktik oturması arasındaki bağ basit; ayrıntılı antrenman
+  ekranı ileride.
+
 ## Diğer
 
-- Maç motoru 34 ayrıntılı özelliği henüz kullanmıyor.
 - Forvetlerin gol sayısı gerçekçi değerlerin üstünde.
 - Diğer ekranların yeniden tasarımı.
 - Son aşama: takım ve oyuncu adlarının lisans sorunu yaratmayacak

@@ -251,10 +251,11 @@
   KM.matchSide = function (state, t) {
     const mk = (id) => {
       const p = state.players[id];
-      return { id: p.id, name: p.n, num: p.num, pos: p.pos, ovr: p.ovr, attrs: KM.attrs(p), cond: p.cond };
+      return { id: p.id, name: p.n, num: p.num, pos: p.pos, ovr: p.ovr, attrs: KM.attrs(p), ex: KM.exAttrs ? KM.exAttrs(p) : null, cond: p.cond };
     };
     return {
       id: t.id, name: t.name, short: t.short, c1: t.c1, c2: t.c2, formation: t.formation, tactic: { ...t.tac },
+      roles: t.roles && t.rolesF === t.formation ? t.roles.slice() : null, fam: t.fam ? KM.famOf(t) : null,
       xi: t.xi.map(mk), bench: t.bench.map(mk),
     };
   };
@@ -332,6 +333,7 @@
       if (pr.inj) p.inj = pr.inj;
       else if (pr.played && !(p.inj > 0)) injuryRoll(state, p, pr);
     }
+    if (KM.tacAfter && (m.h === state.user || m.a === state.user)) KM.tacAfter(state, m, res);
   };
 
   // Maç sonrası sakatlık (maç motorundan bağımsız): yorgunluk ve antrenman yoğunluğu riski artırır.
