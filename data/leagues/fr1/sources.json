@@ -1,0 +1,12 @@
+{
+  "league": "fr1",
+  "season": "2026/27",
+  "note": "Kulüp kimliği -> İngilizce Wikipedia sayfa başlığı. Kadrolar bu sayfalardaki 'Current squad' / 'First-team squad' bölümünden okunur.",
+  "seasonPage": "2026–27 Ligue 1",
+  "clubs": {
+    "psg": "Paris Saint-Germain FC", "mar": "Olympique de Marseille", "mon": "AS Monaco FC", "lil": "Lille OSC", "lyo": "Olympique Lyonnais",
+    "len": "RC Lens", "nic": "OGC Nice", "ren": "Stade Rennais FC", "str": "RC Strasbourg Alsace", "tou": "Toulouse FC",
+    "brs": "Stade Brestois 29", "aux": "AJ Auxerre", "ang": "Angers SCO", "hac": "Le Havre AC", "lor": "FC Lorient",
+    "pfc": "Paris FC", "tro": "ES Troyes AC", "lem": "Le Mans FC"
+  }
+}

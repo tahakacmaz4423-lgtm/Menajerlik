@@ -1,0 +1,572 @@
+{
+  "league": {
+    "id": "fr1",
+    "name": "Ligue 1",
+    "country": "Fransa",
+    "season": "2026/27",
+    "tier": 1,
+    "clubs": 18,
+    "relegation": 2,
+    "dataDate": "2026-09-19",
+    "changes": {
+      "relegated": [
+        "Metz",
+        "Nantes"
+      ],
+      "promoted": [
+        "Troyes",
+        "Le Mans"
+      ]
+    },
+    "sources": {
+      "facts": "en.wikipedia.org — '2026–27 Ligue 1' ve kulüp sayfaları"
+    }
+  },
+  "_fields": {
+    "facts": "name, fullName, founded, city, stadium, capacity: Wikipedia (2026–27 Ligue 1 sayfası ve kulüp bilgi kutuları)",
+    "colors/rivals": "kulüp renkleri ve bilinen derbiler (genel bilgi, oyun görseli için)",
+    "game": "OYUN TAHMİNİ — itibar, bütçeler (milyon €; maaş bütçesi yıllık), finans, altyapı, tesis, taraftar ve yönetim beklentisi gerçek veri değildir"
+  },
+  "clubs": [
+    {
+      "id": "psg",
+      "name": "Paris Saint-Germain",
+      "short": "PSG",
+      "fullName": "Paris Saint-Germain Football Club",
+      "founded": 1970,
+      "city": "Paris",
+      "stadium": "Parc des Princes",
+      "capacity": 47926,
+      "colors": [
+        "#004170",
+        "#da291c"
+      ],
+      "rivals": [
+        "mar"
+      ],
+      "game": {
+        "rep": 95,
+        "transferBudget": 120,
+        "wageBudget": 300,
+        "finance": 5,
+        "academy": 18,
+        "facilities": 19,
+        "fans": 18,
+        "expectation": "champ"
+      },
+      "aliases": [
+        "Paris SG",
+        "PSG"
+      ]
+    },
+    {
+      "id": "mar",
+      "name": "Marseille",
+      "short": "OM",
+      "fullName": "Olympique de Marseille",
+      "founded": 1899,
+      "city": "Marsilya",
+      "stadium": "Stade Vélodrome",
+      "capacity": 67394,
+      "colors": [
+        "#2faee0",
+        "#ffffff"
+      ],
+      "rivals": [
+        "psg",
+        "lyo",
+        "nic"
+      ],
+      "game": {
+        "rep": 85,
+        "transferBudget": 40,
+        "wageBudget": 120,
+        "finance": 2,
+        "academy": 14,
+        "facilities": 15,
+        "fans": 19,
+        "expectation": "top"
+      },
+      "aliases": [
+        "Olympique de Marseille",
+        "OM"
+      ]
+    },
+    {
+      "id": "mon",
+      "name": "Monaco",
+      "short": "MON",
+      "fullName": "Association Sportive de Monaco Football Club",
+      "founded": 1924,
+      "city": "Monaco",
+      "stadium": "Stade Louis II",
+      "capacity": 16360,
+      "colors": [
+        "#e7192e",
+        "#ffffff"
+      ],
+      "rivals": [
+        "nic"
+      ],
+      "game": {
+        "rep": 84,
+        "transferBudget": 45,
+        "wageBudget": 110,
+        "finance": 4,
+        "academy": 17,
+        "facilities": 16,
+        "fans": 8,
+        "expectation": "top"
+      },
+      "aliases": [
+        "AS Monaco"
+      ]
+    },
+    {
+      "id": "lil",
+      "name": "Lille",
+      "short": "LIL",
+      "fullName": "Lille Olympique Sporting Club",
+      "founded": 1944,
+      "city": "Villeneuve-d'Ascq",
+      "stadium": "Stade Pierre-Mauroy",
+      "capacity": 50186,
+      "colors": [
+        "#e01e13",
+        "#20325f"
+      ],
+      "rivals": [
+        "len"
+      ],
+      "game": {
+        "rep": 82,
+        "transferBudget": 30,
+        "wageBudget": 90,
+        "finance": 3,
+        "academy": 17,
+        "facilities": 16,
+        "fans": 14,
+        "expectation": "euro"
+      },
+      "aliases": [
+        "LOSC",
+        "Lille OSC"
+      ]
+    },
+    {
+      "id": "lyo",
+      "name": "Lyon",
+      "short": "OL",
+      "fullName": "Olympique Lyonnais",
+      "founded": 1950,
+      "city": "Décines-Charpieu",
+      "stadium": "Groupama Stadium",
+      "capacity": 59186,
+      "colors": [
+        "#ffffff",
+        "#14387f"
+      ],
+      "rivals": [
+        "mar"
+      ],
+      "game": {
+        "rep": 83,
+        "transferBudget": 30,
+        "wageBudget": 100,
+        "finance": 1,
+        "academy": 19,
+        "facilities": 17,
+        "fans": 16,
+        "expectation": "euro"
+      },
+      "aliases": [
+        "Olympique Lyonnais",
+        "OL"
+      ]
+    },
+    {
+      "id": "len",
+      "name": "Lens",
+      "short": "RCL",
+      "fullName": "Racing Club de Lens",
+      "founded": 1906,
+      "city": "Lens",
+      "stadium": "Stade Bollaert-Delelis",
+      "capacity": 38223,
+      "colors": [
+        "#ffd700",
+        "#e30613"
+      ],
+      "rivals": [
+        "lil"
+      ],
+      "game": {
+        "rep": 78,
+        "transferBudget": 20,
+        "wageBudget": 70,
+        "finance": 3,
+        "academy": 14,
+        "facilities": 13,
+        "fans": 16,
+        "expectation": "euro"
+      },
+      "aliases": [
+        "RC Lens"
+      ]
+    },
+    {
+      "id": "nic",
+      "name": "Nice",
+      "short": "OGCN",
+      "fullName": "Olympique Gymnaste Club de Nice",
+      "founded": 1904,
+      "city": "Nice",
+      "stadium": "Allianz Riviera",
+      "capacity": 36178,
+      "colors": [
+        "#c60c30",
+        "#111111"
+      ],
+      "rivals": [
+        "mon",
+        "mar"
+      ],
+      "game": {
+        "rep": 78,
+        "transferBudget": 25,
+        "wageBudget": 75,
+        "finance": 3,
+        "academy": 14,
+        "facilities": 15,
+        "fans": 12,
+        "expectation": "mid"
+      },
+      "aliases": [
+        "OGC Nice"
+      ]
+    },
+    {
+      "id": "ren",
+      "name": "Rennes",
+      "short": "SRFC",
+      "fullName": "Stade Rennais Football Club",
+      "founded": 1901,
+      "city": "Rennes",
+      "stadium": "Roazhon Park",
+      "capacity": 29778,
+      "colors": [
+        "#e30613",
+        "#111111"
+      ],
+      "rivals": [],
+      "game": {
+        "rep": 79,
+        "transferBudget": 30,
+        "wageBudget": 80,
+        "finance": 3,
+        "academy": 18,
+        "facilities": 16,
+        "fans": 13,
+        "expectation": "mid"
+      },
+      "aliases": [
+        "Stade Rennais",
+        "Stade Rennais FC"
+      ]
+    },
+    {
+      "id": "str",
+      "name": "Strasbourg",
+      "short": "RCSA",
+      "fullName": "Racing Club de Strasbourg Alsace",
+      "founded": 1906,
+      "city": "Strazburg",
+      "stadium": "Stade de la Meinau",
+      "capacity": 32000,
+      "colors": [
+        "#009fe3",
+        "#ffffff"
+      ],
+      "rivals": [],
+      "game": {
+        "rep": 76,
+        "transferBudget": 35,
+        "wageBudget": 70,
+        "finance": 3,
+        "academy": 13,
+        "facilities": 14,
+        "fans": 14,
+        "expectation": "mid"
+      },
+      "aliases": [
+        "RC Strasbourg",
+        "Racing Strasbourg"
+      ]
+    },
+    {
+      "id": "tou",
+      "name": "Toulouse",
+      "short": "TFC",
+      "fullName": "Toulouse Football Club",
+      "founded": 1970,
+      "city": "Toulouse",
+      "stadium": "Stadium de Toulouse",
+      "capacity": 33150,
+      "colors": [
+        "#5b2d8e",
+        "#ffffff"
+      ],
+      "rivals": [],
+      "game": {
+        "rep": 72,
+        "transferBudget": 15,
+        "wageBudget": 50,
+        "finance": 3,
+        "academy": 13,
+        "facilities": 12,
+        "fans": 11,
+        "expectation": "mid"
+      },
+      "aliases": [
+        "Toulouse FC",
+        "TFC"
+      ]
+    },
+    {
+      "id": "brs",
+      "name": "Brest",
+      "short": "SB29",
+      "fullName": "Stade Brestois 29",
+      "founded": 1903,
+      "city": "Brest",
+      "stadium": "Stade Francis-Le Blé",
+      "capacity": 15220,
+      "colors": [
+        "#e30613",
+        "#ffffff"
+      ],
+      "rivals": [
+        "lor"
+      ],
+      "game": {
+        "rep": 72,
+        "transferBudget": 12,
+        "wageBudget": 45,
+        "finance": 3,
+        "academy": 11,
+        "facilities": 11,
+        "fans": 10,
+        "expectation": "mid"
+      },
+      "aliases": [
+        "Stade Brestois",
+        "Stade Brestois 29"
+      ]
+    },
+    {
+      "id": "aux",
+      "name": "Auxerre",
+      "short": "AJA",
+      "fullName": "Association de la Jeunesse Auxerroise",
+      "founded": 1905,
+      "city": "Auxerre",
+      "stadium": "Stade Abbé-Deschamps",
+      "capacity": 17897,
+      "colors": [
+        "#ffffff",
+        "#0055a4"
+      ],
+      "rivals": [],
+      "game": {
+        "rep": 68,
+        "transferBudget": 8,
+        "wageBudget": 35,
+        "finance": 3,
+        "academy": 14,
+        "facilities": 11,
+        "fans": 9,
+        "expectation": "safe"
+      },
+      "aliases": [
+        "AJ Auxerre",
+        "AJA"
+      ]
+    },
+    {
+      "id": "ang",
+      "name": "Angers",
+      "short": "SCO",
+      "fullName": "Angers Sporting Club de l'Ouest",
+      "founded": 1919,
+      "city": "Angers",
+      "stadium": "Stade Raymond Kopa",
+      "capacity": 19800,
+      "colors": [
+        "#111111",
+        "#ffffff"
+      ],
+      "rivals": [],
+      "game": {
+        "rep": 66,
+        "transferBudget": 6,
+        "wageBudget": 30,
+        "finance": 2,
+        "academy": 11,
+        "facilities": 10,
+        "fans": 8,
+        "expectation": "safe"
+      },
+      "aliases": [
+        "Angers SCO",
+        "SCO"
+      ]
+    },
+    {
+      "id": "hac",
+      "name": "Le Havre",
+      "short": "HAC",
+      "fullName": "Le Havre Athletic Club",
+      "founded": 1884,
+      "city": "Le Havre",
+      "stadium": "Stade Océane",
+      "capacity": 25181,
+      "colors": [
+        "#5fa0d8",
+        "#0b2343"
+      ],
+      "rivals": [],
+      "game": {
+        "rep": 66,
+        "transferBudget": 6,
+        "wageBudget": 30,
+        "finance": 2,
+        "academy": 13,
+        "facilities": 11,
+        "fans": 8,
+        "expectation": "safe"
+      },
+      "aliases": [
+        "Le Havre AC",
+        "HAC"
+      ]
+    },
+    {
+      "id": "lor",
+      "name": "Lorient",
+      "short": "FCL",
+      "fullName": "Football Club Lorient",
+      "founded": 1926,
+      "city": "Lorient",
+      "stadium": "Stade du Moustoir",
+      "capacity": 18110,
+      "colors": [
+        "#f58220",
+        "#111111"
+      ],
+      "rivals": [
+        "brs"
+      ],
+      "game": {
+        "rep": 67,
+        "transferBudget": 8,
+        "wageBudget": 35,
+        "finance": 2,
+        "academy": 12,
+        "facilities": 11,
+        "fans": 9,
+        "expectation": "safe"
+      },
+      "aliases": [
+        "FC Lorient"
+      ]
+    },
+    {
+      "id": "pfc",
+      "name": "Paris FC",
+      "short": "PFC",
+      "fullName": "Paris Football Club",
+      "founded": 1969,
+      "city": "Paris",
+      "stadium": "Stade Jean-Bouin",
+      "capacity": 20000,
+      "colors": [
+        "#13294b",
+        "#7ebde6"
+      ],
+      "rivals": [
+        "psg"
+      ],
+      "game": {
+        "rep": 70,
+        "transferBudget": 40,
+        "wageBudget": 70,
+        "finance": 5,
+        "academy": 11,
+        "facilities": 11,
+        "fans": 6,
+        "expectation": "mid"
+      },
+      "aliases": [
+        "Paris FC"
+      ]
+    },
+    {
+      "id": "tro",
+      "name": "Troyes",
+      "short": "ESTAC",
+      "fullName": "Espérance Sportive Troyes Aube Champagne",
+      "founded": 1986,
+      "city": "Troyes",
+      "stadium": "Stade de l'Aube",
+      "capacity": 21877,
+      "colors": [
+        "#2264b0",
+        "#ffffff"
+      ],
+      "rivals": [],
+      "game": {
+        "rep": 64,
+        "transferBudget": 6,
+        "wageBudget": 30,
+        "finance": 3,
+        "academy": 11,
+        "facilities": 10,
+        "fans": 8,
+        "expectation": "safe"
+      },
+      "aliases": [
+        "ES Troyes AC",
+        "ESTAC",
+        "Troyes AC"
+      ]
+    },
+    {
+      "id": "lem",
+      "name": "Le Mans",
+      "short": "LMFC",
+      "fullName": "Le Mans Football Club",
+      "founded": 1985,
+      "city": "Le Mans",
+      "stadium": "Stade Marie-Marvingt",
+      "capacity": 25064,
+      "colors": [
+        "#e30613",
+        "#ffd200"
+      ],
+      "rivals": [],
+      "game": {
+        "rep": 62,
+        "transferBudget": 5,
+        "wageBudget": 25,
+        "finance": 2,
+        "academy": 9,
+        "facilities": 10,
+        "fans": 8,
+        "expectation": "safe"
+      },
+      "aliases": [
+        "Le Mans FC"
+      ]
+    }
+  ]
+}

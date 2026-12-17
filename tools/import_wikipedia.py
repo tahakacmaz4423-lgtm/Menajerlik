@@ -115,7 +115,12 @@ def parse_squad(t):
             'no': f.get('no', '').strip(), 'nat': f.get('nat', '').strip().upper(), 'grp': f.get('pos', '').strip().upper(),
             'name': clean(nm), 'wiki': link_target(nm), 'note': clean(f.get('other', '')),
         })
-    return (upd.group(1).strip() if upd else None), ps
+    if upd:
+        date = re.sub(r'<ref.*$', '', upd.group(1), flags=re.S).strip().rstrip('.')
+    else:  # bazı sayfalar {{updated}} yerine "As of <tarih>" yazar
+        m = re.search(r"As of (\d{1,2} \w+ \d{4})", s)
+        date = m.group(1) if m else None
+    return date, ps
 
 
 def parse_date(v):
