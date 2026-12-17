@@ -2,26 +2,27 @@
 
 Bu dosya, ileride geri dönülecek işleri tutar. Biten iş buradan silinir.
 
-## Transfer (sonra dönülecek)
+## Transfer
 
 Şu an olanlar: dört ligden ve serbest oyunculardan alım, kulüple pazarlık,
-oyuncuyla maaş ve süre görüşmesi, sözleşme yenileme, sözleşme feshi, gelen
-teklifler ve karşı teklif, maaş limiti.
+oyuncuyla maaş ve süre görüşmesi, sözleşme yenileme ve fesih, gelen teklifler
+ve karşı teklif, maaş limiti, satış ve kiralık listesi, kiralık alma ve verme
+(maaş payı, kiralama bedeli, satın alma opsiyonu), gerçek kiralıkların sezon
+sonunda kulübüne dönmesi, yapay zekâ kulüplerinin kendi aralarındaki
+transferleri ve kiralıkları, emekli olanların yerine genç yetenekler,
+dengeli serbest oyuncu havuzu.
 
 Kalanlar:
 
-- Transfer dönemleri: yaz ve kış pencereleri; pencere dışında yalnızca
-  serbest oyuncu alınabilsin.
-- Kiralama: maaş paylaşımı, satın alma opsiyonu, kiralık oyuncunun takip
-  raporu.
-- Yapay zekâ kulüplerinin kendi aralarındaki transferleri ve bunların
-  haber olarak gelen kutusuna düşmesi.
+- Transfer dönemleri: yaz ve kış pencereleri. Yapay zekâ kulüpleri zaten
+  bu dönemlerde alışveriş yapıyor; oyuncu için kısıt yok.
 - Sözleşme maddeleri: serbest kalma bedeli, sonraki satıştan pay, imza
   parası, performans primleri.
-- Menajer ve oyuncu ilişkisi: oyuncunun "gitmek istiyorum" talebi,
-  forma süresi vaadi.
-- Gözlemci ağı: görülmemiş oyuncunun yetenek değerinin belirsiz gösterilmesi.
+- Oyuncu memnuniyeti: forma süresi vaadi, "gitmek istiyorum" talebi.
+- Gözlemci ağı: izlenmeyen oyuncunun gücü ve potansiyeli belirsiz görünsün.
 - Takas teklifleri (oyuncu + para).
+- Lig güçlerinde sezonlar içinde küçük kayma var (gelişim modeli kaynaklı,
+  6 sezonda 1–1,5 puan); izlenmeli.
 
 ## Gelen kutusu ve yardımcı antrenör
 

@@ -526,6 +526,7 @@
         else if (p.age <= 33) d = rint(r, -3, 0);
         else d = rint(r, -5, -1);
         if (d > 0) d = Math.min(d, Math.max(0, p.pot - p.ovr));
+        if (d < 0 && p.ovr > (p.pk || 0)) p.pk = p.ovr; // zirve gücü (yerine gelecek gencin potansiyeli için)
         p.ovr = clamp(p.ovr + d, 45, 92);
         if (p.ovr > p.pot) p.pot = p.ovr;
         p.s = { app: 0, g: 0, a: 0, rt: 0 };
@@ -533,25 +534,32 @@
         delete p.injT; delete p.injRep;
         const retire = p.age >= 37 || (p.age >= 34 && r() < (p.age - 33) * 0.2);
         if (retire) {
+          if (KM.onRetire) KM.onRetire(state, p, t);
           t.pl = t.pl.filter((id) => id !== p.id);
+          t.xi = t.xi.filter((id) => id !== p.id);
+          t.bench = t.bench.filter((id) => id !== p.id);
           delete state.players[p.id];
           if (t.id === state.user) KM.addNews(state, 'Emeklilik', `${p.n} ${p.age} yaşında futbolu bıraktı.`);
         }
       }
-      // altyapıdan gençler
-      const n = t.id === state.user ? 2 : 1;
+      // altyapıdan gençler (sirkülasyon açıksa diğer kulüplere emekli olanların yerine genç yetenek gelir)
+      const n = t.id === state.user ? 2 : KM.circSeasonEnd && state.mkt ? 0 : 1;
       for (let i = 0; i < n; i++) {
         const pos = pick(r, KM.POS.filter((x) => x !== 'GK'));
         const np = makePlayer(state, t, genName(r), pos, rint(r, 17, 19), clamp(t.level - 12 + rint(r, -3, 4), 48, 72), r, true);
         np.pot = clamp(np.ovr + rint(r, 8, 22), np.ovr, 88);
-        if (t.id === state.user) KM.addNews(state, 'Altyapı', `Altyapıdan ${np.n} (${KM.POS_LONG[pos]}, ${np.age} yaş) A takıma yükseldi.`);
+        if (t.id === state.user) KM.addNews(state, 'Altyapı', `Altyapıdan ${np.n} (${KM.POS_LONG[pos]}, ${np.age} yaş) A takıma yükseldi.`, { from: 'asst', type: 'youth' });
       }
+    }
+    if (KM.circSeasonEnd) KM.circSeasonEnd(state); // genç yetenekler, kulüpler arası transferler, kadro budama
+    for (const t of Object.values(state.teams)) {
       if (KM.aiSignFree && t.id !== state.user) KM.aiSignFree(state, t); // eksik mevkiye önce serbest oyuncu
       fillSquad(state, t, t.level, r);
       assignNumbers(state, t);
       if (t.id !== state.user) t.formation = KM.bestFormation(state, t);
       KM.autoLineup(state, t);
     }
+    if (KM.circAfter) KM.circAfter(state); // serbest oyuncu havuzunu dengele
     state.season++;
     state.week = 0;
     state.sold = {};

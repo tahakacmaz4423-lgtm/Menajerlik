@@ -55,7 +55,11 @@
     return p.ct;
   };
 
-  KM.wageBill = (S, t) => Math.round(KM.squad(S, t).reduce((a, p) => a + KM.ct(S, p).w, 0) * 100) / 100;
+  // Kiralıkta maaşın paylaşılan kısmı: kiralayan sh oranını, sahibi kalanını öder
+  KM.wageOf = (S, p, t) => { const w = KM.ct(S, p).w; return !p.ln ? w : p.ln.o === t.id ? w * (1 - p.ln.sh) : w * p.ln.sh; };
+  KM.loanedOut = (S, tid) => Object.values(S.players).filter((p) => p.ln && p.ln.o === tid && p.tm !== tid);
+  KM.wageBill = (S, t) => Math.round((KM.squad(S, t).reduce((a, p) => a + KM.wageOf(S, p, t), 0)
+    + KM.loanedOut(S, t.id).reduce((a, p) => a + KM.wageOf(S, p, t), 0)) * 100) / 100;
   KM.wageCap = function (S, t) {
     if (!t.wcap) t.wcap = nice(Math.max(t.wageBudget || wbFromRep(t.rep), KM.wageBill(S, t) * 1.12));
     return t.wcap;
@@ -64,7 +68,7 @@
   // ---------- dünya: diğer liglerin kulüpleri ----------
   // Yeni kariyerde ve eski kayıt açıldığında bir kez çalışır. Eski kayıtları bozmaz, yalnızca ekler.
   KM.ensureWorld = function (S) {
-    if (S.mkt) return false;
+    if (S.mkt) return upgrade(S);
     S.mkt = { v: 1, neg: {}, lock: {}, offers: [], free: [], seq: 1 };
     S.world = [{ id: S.league, name: S.leagueName, teams: S.order.slice() }];
     for (const id of S.order) S.teams[id].lg = S.league;
@@ -77,8 +81,25 @@
     }
     for (const t of Object.values(S.teams)) for (const id of t.pl) KM.ct(S, S.players[id]);
     KM.wageCap(S, S.teams[S.user]);
+    upgrade(S);
     return true;
   };
+
+  // Pazar sürüm 2: gerçek kiralıklar oyunun kiralık sistemine geçer, serbest oyuncu havuzu doldurulur
+  function upgrade(S) {
+    if (S.mkt.v >= 2) return false;
+    S.mkt.v = 2;
+    for (const p of Object.values(S.players)) {
+      if (!p.loan || !p.owner || p.ln || p.joined || !S.teams[p.tm]) continue;
+      const o = p.owner.includes(':') ? p.owner.split(':')[1] : p.owner;
+      if (!S.teams[o] || o === p.tm) continue;
+      const end = S.season;
+      if (KM.ct(S, p).end < end) continue;
+      p.ln = { o, sh: 1, end, opt: 0 }; // kaynakta kiralık şartları yok: maaşın tamamını kiralayan öder (oyun tahmini)
+    }
+    if (KM.circStart) KM.circStart(S);
+    return true;
+  }
 
   KM.leagueOf = (S, id) => (S.world || []).find((w) => w.teams.includes(id)) || null;
 
@@ -146,6 +167,7 @@
     if (l) return bad(`Görüşmeler koptu. Yeniden ${lockText(S, l)} denenebilir.`);
     if (p.tm === FA) return { ok: true };
     const from = team(S, p.tm);
+    if (p.ln) return bad(`${from.name} takımında kiralık oynuyor; ${team(S, p.ln.o).name} oyuncusu. Kiralık bitince yeniden dene.`);
     if (from.pl.length <= 18) return bad(`${from.name} kadrosu çok dar, satmıyor.`);
     if (p.pos === 'GK' && KM.squad(S, from).filter((x) => x.pos === 'GK').length <= 2) return bad(`${from.name} kalecisini satmıyor.`);
     if (p.joined === S.season && p.joinedWk != null && S.week - p.joinedWk < 4) return bad(`${from.name} oyuncuyu yeni aldı, şimdilik satmayı düşünmüyor.`);
@@ -322,6 +344,7 @@
   KM.startRenew = function (S, pid) {
     const p = S.players[pid];
     if (p.tm !== S.user) return bad('Bu oyuncu senin takımında değil.');
+    if (p.ln) return bad('Kiralık oyuncunun sözleşmesi kulübüyle; yenileyemezsin.');
     const ex = S.mkt.neg[pid];
     if (ex && ex.k === 'renew') return { ok: true, n: ex };
     const l = locked(S, pid);
@@ -347,8 +370,9 @@
   KM.canTerminate = function (S, p) {
     const u = S.teams[S.user];
     if (p.tm !== S.user) return bad('Bu oyuncu senin takımında değil.');
-    if (u.pl.length <= 16) return bad('Kadronda en az 16 oyuncu kalmalı.');
-    if (p.pos === 'GK' && KM.squad(S, u).filter((x) => x.pos === 'GK').length <= 2) return bad('En az 2 kalecin kalmalı.');
+    if (p.ln) return bad('Kiralık oyuncunun sözleşmesini feshedemezsin; kiralığı erken bitirebilirsin.');
+    const k = keepCheck(S, p);
+    if (!k.ok) return k;
     const c = KM.terminationCost(S, p);
     if (c > u.budget) return bad(`Tazminat için bütçen yetmiyor (${KM.money(c)} gerekli).`);
     return { ok: true, cost: c };
@@ -365,8 +389,16 @@
     return { ok: true, cost: c.cost };
   };
 
+  function keepCheck(S, p) {
+    const u = S.teams[S.user];
+    if (u.pl.length <= 16) return bad('Kadronda en az 16 oyuncu kalmalı.');
+    if (p.pos === 'GK' && KM.squad(S, u).filter((x) => x.pos === 'GK').length <= 2) return bad('En az 2 kalecin kalmalı.');
+    return { ok: true };
+  }
+
   function release(S, p, from) {
     KM.movePlayer(S, p, from, null);
+    delete p.ln; delete p.tl; delete p.ll;
     p.tm = FA;
     p.faSince = S.season;
     p.ct = { w: p.ct ? p.ct.w : KM.fairWage(S, p, from), end: S.season };
@@ -374,62 +406,90 @@
     S.mkt.offers = S.mkt.offers.filter((o) => o.pid !== p.id);
     if (!S.mkt.free.includes(p.id)) S.mkt.free.push(p.id);
   }
+  KM.releasePlayer = release;
+
+  // ---------- transfer ve kiralık listesi ----------
+  // Listedeki oyunculara teklifler kendiliğinden gelir (her hafta yüksek olasılıkla)
+  KM.setList = function (S, pid, kind, on) {
+    const p = S.players[pid];
+    if (!p || p.tm !== S.user) return bad('Bu oyuncu senin takımında değil.');
+    if (p.ln) return bad('Kiralık oyuncuyu listeye koyamazsın.');
+    const f = kind === 'loan' ? 'll' : 'tl';
+    if (on) p[f] = 1; else delete p[f];
+    return { ok: true };
+  };
 
   // ---------- gelen teklifler ----------
-  KM.makeOffer = function (S, pid, force) {
+  const nOffers = (S) => S.mkt.offers.length;
+  const recentlyRejected = (S, pid) => S.sold[pid] && absWeek(S) - S.sold[pid] < 3;
+
+  KM.makeOffer = function (S, pid, force, listed) {
     const p = S.players[pid];
     const u = S.teams[S.user];
     const v = KM.value(p);
     const left = KM.seasonsLeft(S, p);
     const cf = left <= 0 ? 0.55 : left === 1 ? 0.8 : 1;
     const buyers = Object.values(S.teams).filter((t) => t.id !== S.user && t.budget >= v * cf * 0.8 && t.pl.length < 30
-      && t.rep >= u.rep - 15 && p.ovr >= t.level - 4 && p.ovr <= t.level + 12);
+      && (listed ? p.ovr >= t.level - 8 : t.rep >= u.rep - 15 && p.ovr >= t.level - 4) && p.ovr <= t.level + 12);
     if (!buyers.length || (!force && Math.random() < 0.3)) return null;
     // kulüp gücü oyuncuya yakın olanlar daha istekli
     buyers.sort((a, b) => Math.abs(a.level - p.ovr) - Math.abs(b.level - p.ovr));
     const b = buyers[Math.min(buyers.length - 1, Math.floor(Math.random() * Math.min(6, buyers.length)))];
-    let fee = nice(Math.min(b.budget, v * cf * (0.78 + Math.random() * 0.3)));
+    const lf = listed ? 0.88 : 1; // satılık listesindeki oyuncu için alıcılar daha az öder
+    let fee = nice(Math.min(b.budget, v * cf * lf * (0.78 + Math.random() * 0.3)));
     const max = nice(Math.min(b.budget, fee * (1.1 + Math.random() * 0.25)));
     if (fee <= 0) return null;
-    const o = { id: 'o' + S.mkt.seq++, pid, from: b.id, fee, max: Math.max(max, fee), round: 0, exp: absWeek(S) + 2, wk: S.week + 1, log: [{ s: 'c', t: `${b.name}, ${p.n} için ${KM.money(fee)} teklif etti.` }] };
+    const o = { id: 'o' + S.mkt.seq++, k: 'buy', pid, from: b.id, fee, max: Math.max(max, fee), round: 0, exp: absWeek(S) + 2, wk: S.week + 1, log: [{ s: 'c', t: `${b.name}, ${p.n} için ${KM.money(fee)} teklif etti.` }] };
     S.mkt.offers.unshift(o);
     return o;
   };
 
-  KM.collectOffer = function (S, pid) {
+  // Kiralık teklifi: kiralayan kulüp maaşın sh oranını öder, isterse satın alma opsiyonu koyar
+  KM.makeLoanOffer = function (S, pid) {
     const p = S.players[pid];
-    const ex = S.mkt.offers.find((o) => o.pid === pid);
-    if (ex) return { ok: true, o: ex };
-    const key = S.season + '-' + S.week;
-    if (S.sold[pid] === key) return bad('Bu hafta bu oyuncu için teklif toplandı. Gelecek hafta yeniden dene.');
-    S.sold[pid] = key;
-    const o = KM.makeOffer(S, pid, Math.random() < 0.85);
-    if (!o) return bad(`Şu an ${p.n} ile ilgilenen kulüp yok.`);
-    return { ok: true, o };
+    const u = S.teams[S.user];
+    const w = KM.ct(S, p).w;
+    if (KM.ct(S, p).end < S.season) return null;
+    const cl = Object.values(S.teams).filter((t) => t.id !== S.user && t.pl.length < 30 && t.rep <= u.rep + 5
+      && p.ovr >= t.level - 5 && p.ovr <= t.level + 10 && t.budget >= w * 0.5);
+    if (!cl.length) return null;
+    cl.sort((a, b) => Math.abs(a.level + 2 - p.ovr) - Math.abs(b.level + 2 - p.ovr));
+    const b = cl[Math.floor(Math.random() * Math.min(5, cl.length))];
+    const fit = p.ovr - b.level;
+    const sh = clamp(Math.round((0.5 + fit / 20 + (Math.random() - 0.3) * 0.4) * 4) / 4, 0.25, 1);
+    const fee = fit >= 0 && Math.random() < 0.5 ? nice(KM.value(p) * (0.04 + Math.random() * 0.05)) : 0;
+    const opt = p.age >= 20 && Math.random() < 0.35 ? nice(KM.value(p) * (1 + Math.random() * 0.2)) : 0;
+    const o = { id: 'o' + S.mkt.seq++, k: 'loan', pid, from: b.id, sh, fee: fee >= 0.05 ? fee : 0, opt, exp: absWeek(S) + 2, wk: S.week + 1, log: [] };
+    o.log.push({ s: 'c', t: `${b.name}, ${p.n} oyuncusunu sezon sonuna kadar kiralamak istiyor. Maaşının %${Math.round(sh * 100)} kısmını ödeyecek${o.fee ? `, ${KM.money(o.fee)} kiralama bedeli verecek` : ''}.${opt ? ` Sözleşmeye ${KM.money(opt)} satın alma opsiyonu konmasını istiyor.` : ''}` });
+    S.mkt.offers.unshift(o);
+    return o;
   };
 
   KM.acceptOffer = function (S, oid, amount) {
     const o = S.mkt.offers.find((x) => x.id === oid);
     if (!o) return bad('Teklif artık geçerli değil.');
+    if (o.k === 'loan') return loanOut(S, o);
     const r = KM.sell(S, o.pid, o.from, amount != null ? amount : o.fee);
     if (r.ok) {
       S.mkt.offers = S.mkt.offers.filter((x) => x.pid !== o.pid);
       delete S.mkt.neg[o.pid];
       const p = S.players[o.pid];
       p.joined = S.season; p.joinedWk = S.week;
+      delete p.tl; delete p.ll;
     }
     return r;
   };
   KM.rejectOffer = function (S, oid) {
     const o = S.mkt.offers.find((x) => x.id === oid);
     S.mkt.offers = S.mkt.offers.filter((x) => x.id !== oid);
-    if (o) S.sold[o.pid] = S.season + '-' + S.week;
+    if (o) S.sold[o.pid] = absWeek(S);
     return { ok: true };
   };
   // Karşı teklif: alıcının gizli üst sınırı içinde kalırsa satış hemen gerçekleşir
   KM.counterOffer = function (S, oid, amount) {
     const o = S.mkt.offers.find((x) => x.id === oid);
     if (!o) return bad('Teklif artık geçerli değil.');
+    if (o.k === 'loan') return bad('Kiralık tekliflerine karşı teklif verilemez.');
     amount = nice(amount);
     const b = team(S, o.from);
     if (!(amount > o.fee)) return bad('Karşı teklif mevcut tekliften yüksek olmalı.');
@@ -447,8 +507,177 @@
     }
     o.log.push({ s: 'c', t: `${b.name} teklifini geri çekti.` });
     S.mkt.offers = S.mkt.offers.filter((x) => x.id !== oid);
-    S.sold[o.pid] = S.season + '-' + S.week;
+    S.sold[o.pid] = absWeek(S);
     return { ok: true, res: 'withdrawn' };
+  };
+
+  // ---------- kiralık: ortak ----------
+  // ln: { o: sahibi kulüp, sh: kiralayanın ödediği maaş oranı, end: kiralığın bittiği sezon, opt: satın alma opsiyonu (0 = yok) }
+  KM.doLoan = function (S, p, from, to, sh, end, opt, fee) {
+    KM.movePlayer(S, p, from, to);
+    p.ln = { o: from.id, sh, end, opt: opt || 0 };
+    if (fee) { to.budget = Math.round((to.budget - fee) * 100) / 100; from.budget = Math.round((from.budget + fee) * 100) / 100; }
+    p.lnWk = absWeek(S);
+    delete p.tl; delete p.ll;
+    S.mkt.offers = S.mkt.offers.filter((o) => o.pid !== p.id);
+    delete S.mkt.neg[p.id];
+  };
+  // Kiralık biter: oyuncu kulübüne döner
+  KM.endLoan = function (S, p) {
+    const from = team(S, p.tm), owner = team(S, p.ln.o);
+    delete p.ln; delete p.lnWk;
+    KM.movePlayer(S, p, from, owner);
+    if (from) KM.autoLineup(S, from);
+  };
+
+  function loanOut(S, o) {
+    const p = S.players[o.pid];
+    const u = S.teams[S.user], b = team(S, o.from);
+    const k = keepCheck(S, p);
+    if (!k.ok) return k;
+    KM.doLoan(S, p, u, b, o.sh, S.season, o.opt, o.fee);
+    KM.autoLineup(S, u); KM.autoLineup(S, b);
+    KM.addNews(S, 'Kiralık', `${p.n} sezon sonuna kadar ${b.name} takımına kiralandı. Maaşının %${Math.round(o.sh * 100)} kısmını ${b.name} ödeyecek${o.fee ? `; kiralama bedeli ${KM.money(o.fee)}` : ''}.${o.opt ? ` ${KM.money(o.opt)} satın alma opsiyonu var.` : ''}`, { from: 'asst', type: 'loan' });
+    return { ok: true, res: 'loaned' };
+  }
+
+  // ---------- kiralık alma ----------
+  KM.canLoan = function (S, p) {
+    const u = S.teams[S.user];
+    if (p.tm === FA) return bad('Serbest oyuncu kiralanamaz; sözleşme teklif edebilirsin.');
+    if (p.tm === S.user) return bad('Bu oyuncu zaten senin takımında.');
+    if (u.pl.length >= 32) return bad('Kadron dolu (en fazla 32 oyuncu).');
+    const l = locked(S, p.id);
+    if (l) return bad(`Görüşmeler koptu. Yeniden ${lockText(S, l)} denenebilir.`);
+    const from = team(S, p.tm);
+    if (p.ln) return bad(`Zaten ${from.name} takımında kiralık oynuyor.`);
+    if (S.week >= S.fixtures.length - 4) return bad('Sezonun bitmesine çok az kaldı; kiralık için yeni sezonu bekle.');
+    if (from.pl.length <= 18) return bad(`${from.name} kadrosu çok dar, oyuncu kiralamıyor.`);
+    if (p.pos === 'GK' && KM.squad(S, from).filter((x) => x.pos === 'GK').length <= 2) return bad(`${from.name} kalecisini kiralamıyor.`);
+    const v = KM.clubValuation(S, p);
+    if (v.key) return bad(`${from.name} kilit oyuncusunu kiralamıyor.`);
+    const rank = KM.squad(S, from).filter((x) => x.ovr > p.ovr).length; // kadrodaki sırası
+    if ((from.xi.includes(p.id) || rank < 14) && p.age > 21) return bad(`${p.n}, ${from.name} için as kadro oyuncusu; kiralık vermiyorlar.`);
+    if (from.xi.includes(p.id)) return bad(`${p.n} ${from.name} takımında ilk 11 oynuyor; kiralık vermiyorlar.`);
+    if (KM.seasonsLeft(S, p) < 0) return bad('Sözleşmesi bitiyor.');
+    if (p.joined === S.season && p.joinedWk != null && S.week - p.joinedWk < 4) return bad(`${from.name} oyuncuyu yeni aldı.`);
+    if ((from.rep - u.rep >= 30 && p.ovr >= 75) || (p.age > 23 && from.rep - u.rep >= 20)) return bad(`${p.n} kulübünüze kiralık gelmeyi düşünmüyor.`);
+    return { ok: true };
+  };
+
+  // Kulübün kiralık şartları (gizli değil, açıkça söylenir)
+  function loanNeeds(S, p) {
+    const t = team(S, p.tm);
+    const fit = p.ovr - t.level;
+    let sh = 0.5 + fit / 30 + (rnd(S, p.id + ':lsh:' + S.season) - 0.5) * 0.3 + (p.age >= 29 ? 0.15 : 0);
+    sh = clamp(Math.ceil(sh * 4) / 4, 0.25, 1);
+    const fee = KM.value(p) * (fit >= -4 ? 0.1 : fit >= -8 ? 0.05 : 0) * (p.age <= 21 ? 0.7 : 1);
+    const opt = p.age >= 19 && p.pot - p.ovr < 12 ? nice(KM.clubValuation(S, p).min * 1.15) : 0; // çok parlak gençlere opsiyon koymazlar
+    return { sh, fee: fee < 0.1 ? 0 : nice(fee), opt };
+  }
+  const loanRem = (S, d) => d - S.week / (S.fixtures.length || 34); // kalan sezon payı
+  KM.loanDurations = (S, p) => (KM.ct(S, p).end >= S.season + 1 ? [1, 2] : [1]);
+  KM.loanFeeFor = (n, d) => (n.need.fee ? nice(n.need.fee * (d === 2 ? 1.7 : 1)) : 0);
+
+  KM.startLoan = function (S, pid) {
+    const p = S.players[pid];
+    const ex = S.mkt.neg[pid];
+    if (ex && ex.k === 'loan') return { ok: true, n: ex };
+    if (ex) return bad('Bu oyuncu için transfer görüşmesi sürüyor.');
+    const c = KM.canLoan(S, p);
+    if (!c.ok) return c;
+    const need = loanNeeds(S, p);
+    const n = { k: 'loan', st: 'loan', from: p.tm, need, pat: 3, exp: absWeek(S) + 3, log: [] };
+    n.log.push({ s: 'c', t: `${team(S, p.tm).name}: maaşının %${Math.round(need.sh * 100)} kısmını ödemen${need.fee ? ` ve ${KM.money(need.fee)} kiralama bedeli` : ''} şartıyla kiralarız.${need.opt ? ` Satın alma opsiyonu: ${KM.money(need.opt)}.` : ' Satın alma opsiyonu vermiyoruz.'}` });
+    S.mkt.neg[pid] = n;
+    return { ok: true, n };
+  };
+
+  KM.loanBid = function (S, pid, sh, fee, d) {
+    const p = S.players[pid];
+    const n = S.mkt.neg[pid];
+    const u = S.teams[S.user];
+    if (!n || n.k !== 'loan') return bad('Aktif bir kiralık görüşmesi yok.');
+    sh = clamp(Math.round(sh * 4) / 4, 0.25, 1);
+    fee = fee > 0 ? nice(fee) : 0;
+    d = KM.loanDurations(S, p).includes(d) ? d : 1;
+    const w = KM.ct(S, p).w;
+    if (fee > u.budget) return bad(`Bütçen yetmiyor (${KM.money(u.budget)}).`);
+    const room = KM.wageRoom(S, pid);
+    if (w * sh > room) return bad(`Maaş payı limiti aşıyor. Bu oyuncu için en fazla ${KM.wageText(Math.max(0, room))} ayırabilirsin.`);
+    const club = team(S, n.from);
+    const reqFee = KM.loanFeeFor(n, d);
+    const rem = loanRem(S, d);
+    n.log.push({ s: 'u', t: `Teklifin: maaşın %${Math.round(sh * 100)}, ${fee ? KM.money(fee) + ' bedel' : 'bedelsiz'}, ${d === 2 ? 'gelecek sezon sonuna kadar' : 'sezon sonuna kadar'}` });
+    const val = fee - reqFee + (sh - n.need.sh) * w * rem; // kulübün gözünde fark (milyon €)
+    if (sh >= n.need.sh - 0.25 && val >= -0.02) return completeLoan(S, pid, sh, fee, d);
+    const far = val < -(reqFee * 0.5 + 0.25 * w * rem) || sh < n.need.sh - 0.25;
+    n.pat -= far ? 2 : 1;
+    if (n.pat <= 0) {
+      n.log.push({ s: 'c', t: `${club.name} görüşmeleri sonlandırdı.` });
+      breakTalks(S, pid, 3);
+      return { ok: true, res: 'broken' };
+    }
+    if (n.need.fee) n.need.fee = nice(Math.max(n.need.fee * 0.85, 0.05));
+    n.log.push({ s: 'c', t: far ? 'Teklif çok uzak. Şartlarımız belli.' : `Maaşın %${Math.round(n.need.sh * 100)} kısmı${KM.loanFeeFor(n, d) ? ` ve ${KM.money(KM.loanFeeFor(n, d))} bedel` : ''} olursa anlaşırız.` });
+    return { ok: true, res: 'counter' };
+  };
+  KM.acceptLoanAsk = (S, pid, d) => { const n = S.mkt.neg[pid]; return n && n.k === 'loan' ? KM.loanBid(S, pid, n.need.sh, KM.loanFeeFor(n, d), d) : bad('Aktif bir kiralık görüşmesi yok.'); };
+
+  function completeLoan(S, pid, sh, fee, d) {
+    const p = S.players[pid];
+    const n = S.mkt.neg[pid];
+    const u = S.teams[S.user], from = team(S, n.from);
+    // genç oyuncu forma şansı arar
+    const better = KM.squad(S, u).filter((x) => x.pos === p.pos && x.ovr >= p.ovr + 3).length;
+    if (p.age <= 23 && better >= 2) {
+      n.log.push({ s: 'c', t: `${from.name} kabul etti.` });
+      n.log.push({ s: 'p', t: `${p.n}: “Orada forma şansı bulamam.” Oyuncu kiralığa yanaşmadı.` });
+      breakTalks(S, pid, 6);
+      return { ok: true, res: 'refused' };
+    }
+    KM.doLoan(S, p, from, u, sh, S.season + d - 1, n.need.opt, fee);
+    p.joined = S.season; p.joinedWk = S.week;
+    KM.autoLineup(S, from);
+    KM.addNews(S, 'Kiralık', `${p.n}, ${from.name} takımından ${d === 2 ? 'gelecek sezon sonuna' : 'sezon sonuna'} kadar kiralandı. Maaşının %${Math.round(sh * 100)} kısmını ödüyoruz${fee ? `; kiralama bedeli ${KM.money(fee)}` : ''}.${p.ln.opt ? ` Satın alma opsiyonu: ${KM.money(p.ln.opt)}.` : ''}`, { from: 'asst', type: 'loan' });
+    return { ok: true, res: 'done' };
+  }
+
+  // Opsiyonu kullan: oyuncu kalıcı olarak kadroya geçer
+  KM.canOption = function (S, p) {
+    const u = S.teams[S.user];
+    if (!p.ln || p.tm !== S.user || !p.ln.opt) return bad('Bu oyuncu için satın alma opsiyonu yok.');
+    if (p.ln.opt > u.budget) return bad(`Opsiyon için bütçen yetmiyor (${KM.money(p.ln.opt)} gerekli).`);
+    const extra = KM.ct(S, p).w * (1 - p.ln.sh);
+    const room = Math.round((KM.wageCap(S, u) - KM.wageBill(S, u)) * 100) / 100;
+    if (extra > room + 0.001) return bad(`Maaşın tamamını ödemek limiti aşıyor (${KM.wageText(extra)} ek yük, yer ${KM.wageText(Math.max(0, room))}).`);
+    return { ok: true, cost: p.ln.opt };
+  };
+  KM.exerciseOption = function (S, pid) {
+    const p = S.players[pid];
+    const c = KM.canOption(S, p);
+    if (!c.ok) return c;
+    const u = S.teams[S.user], owner = team(S, p.ln.o);
+    u.budget = Math.round((u.budget - c.cost) * 100) / 100;
+    owner.budget = Math.round((owner.budget + c.cost) * 100) / 100;
+    delete p.ln; delete p.lnWk;
+    const ct = KM.ct(S, p);
+    if (ct.end < S.season + 1) ct.end = S.season + 2;
+    p.joined = S.season; p.joinedWk = S.week;
+    KM.addNews(S, 'Transfer', `${p.n} için satın alma opsiyonu kullanıldı. ${KM.money(c.cost)} karşılığında ${owner.name} takımından kalıcı olarak alındı. Sözleşme: ${KM.ctText(S, p)}.`, { from: 'asst', type: 'transfer' });
+    return { ok: true, cost: c.cost };
+  };
+  // Kiralığı erken bitir (bedel geri alınmaz)
+  KM.cancelLoan = function (S, pid) {
+    const p = S.players[pid];
+    if (!p.ln || p.tm !== S.user) return bad('Bu oyuncu sende kiralık değil.');
+    const k = keepCheck(S, p);
+    if (!k.ok) return k;
+    const owner = team(S, p.ln.o);
+    KM.endLoan(S, p);
+    KM.autoLineup(S, S.teams[S.user]);
+    KM.addNews(S, 'Kiralık', `${p.n} kiralık süresi dolmadan ${owner.name} takımına geri gönderildi.`, { from: 'asst', type: 'loan' });
+    return { ok: true };
   };
 
   // ---------- haftalık işler ----------
@@ -457,42 +686,95 @@
     const now = absWeek(S);
     for (const [pid, n] of Object.entries(S.mkt.neg)) if (n.exp < now || !S.players[pid]) delete S.mkt.neg[pid];
     for (const [pid, l] of Object.entries(S.mkt.lock)) if (l <= now) delete S.mkt.lock[pid];
-    const gone = S.mkt.offers.filter((o) => o.exp < now || !S.players[o.pid] || S.players[o.pid].tm !== S.user);
+    const gone = S.mkt.offers.filter((o) => o.exp < now || !S.players[o.pid] || S.players[o.pid].tm !== S.user || S.players[o.pid].ln);
     S.mkt.offers = S.mkt.offers.filter((o) => !gone.includes(o));
-    // kendiliğinden gelen teklifler
     const u = S.teams[S.user];
-    if (S.week < S.fixtures.length && S.mkt.offers.length < 4 && Math.random() < 0.3) {
-      const cand = KM.squad(S, u).filter((p) => !S.mkt.offers.some((o) => o.pid === p.id) && p.joined !== S.season);
-      if (cand.length) {
-        let tot = 0;
-        const wts = cand.map((p) => (tot += Math.pow(1.12, p.ovr - 60) * (p.age <= 25 ? 1.5 : 1)));
-        const x = Math.random() * tot;
-        const p = cand[wts.findIndex((w) => w >= x)];
-        const o = KM.makeOffer(S, p.id, true);
-        if (o) KM.addNews(S, 'Transfer teklifi', `${S.teams[o.from].name}, ${p.n} için ${KM.money(o.fee)} teklif etti. Transfer > Teklifler bölümünden yanıtla.`, { from: 'asst', type: 'offer', offer: o.id });
+    const n = S.fixtures.length;
+    const open = S.week < n - 2;
+    const has = (pid) => S.mkt.offers.some((o) => o.pid === pid);
+    const squad = KM.squad(S, u).filter((p) => !p.ln);
+    const tell = (o) => {
+      const p = S.players[o.pid], b = S.teams[o.from];
+      if (o.k === 'loan') KM.addNews(S, 'Kiralık teklifi', `${b.name}, ${p.n} oyuncusunu kiralamak istiyor (maaşın %${Math.round(o.sh * 100)} kısmını ödeyecek${o.fee ? `, ${KM.money(o.fee)} bedel` : ''}). Transfer > Teklifler bölümünden yanıtla.`, { from: 'asst', type: 'offer', offer: o.id });
+      else KM.addNews(S, 'Transfer teklifi', `${b.name}, ${p.n} için ${KM.money(o.fee)} teklif etti. Transfer > Teklifler bölümünden yanıtla.`, { from: 'asst', type: 'offer', offer: o.id });
+    };
+    if (open) {
+      // listedeki oyuncular
+      for (const p of squad) {
+        if (nOffers(S) >= 8 || has(p.id) || recentlyRejected(S, p.id)) continue;
+        if (p.tl && Math.random() < 0.45) { const o = KM.makeOffer(S, p.id, true, true); if (o) { tell(o); continue; } }
+        if (p.ll && Math.random() < 0.4) { const o = KM.makeLoanOffer(S, p.id); if (o) tell(o); }
+      }
+      // kendiliğinden gelen teklifler
+      if (nOffers(S) < 5 && Math.random() < 0.3) {
+        const cand = squad.filter((p) => !has(p.id) && p.joined !== S.season && !recentlyRejected(S, p.id));
+        if (cand.length) {
+          let tot = 0;
+          const wts = cand.map((p) => (tot += Math.pow(1.12, p.ovr - 60) * (p.age <= 25 ? 1.5 : 1)));
+          const x = Math.random() * tot;
+          const p = cand[wts.findIndex((w) => w >= x)];
+          const o = KM.makeOffer(S, p.id, true);
+          if (o) tell(o);
+        }
+      }
+      // forma bulamayan gençler için kiralık talebi
+      if (nOffers(S) < 6 && Math.random() < 0.08) {
+        const yg = squad.filter((p) => p.age <= 21 && !u.xi.includes(p.id) && !u.bench.includes(p.id) && !has(p.id) && !recentlyRejected(S, p.id));
+        if (yg.length) { const o = KM.makeLoanOffer(S, yg[Math.floor(Math.random() * yg.length)].id); if (o) tell(o); }
       }
     }
     // sözleşmesi bitecek oyuncular için uyarı
-    const n = S.fixtures.length;
     if (S.week === Math.floor(n / 2) || S.week === n - 6) {
-      const exp = KM.squad(S, u).filter((p) => KM.seasonsLeft(S, p) <= 0);
+      const exp = squad.filter((p) => KM.seasonsLeft(S, p) <= 0);
       if (exp.length) KM.addNews(S, 'Sözleşmesi bitenler', `Sezon sonunda sözleşmesi bitecek oyuncular: ${exp.map((p) => p.n).join(', ')}. Yenilemezsen serbest kalacaklar.`, { from: 'asst', type: 'contract' });
     }
+    // kiralık oyuncular: dönüş uyarısı ve gelişim raporu
+    if (S.week === n - 4) {
+      const back = KM.squad(S, u).filter((p) => p.ln && p.ln.end <= S.season);
+      if (back.length) KM.addNews(S, 'Kiralık oyuncular dönüyor', `Sezon sonunda kulüplerine dönecekler: ${back.map((p) => p.n + (p.ln.opt ? ` (opsiyon ${KM.money(p.ln.opt)})` : '')).join(', ')}.${back.some((p) => p.ln.opt) ? ' Kalıcı almak istersen sezon bitmeden opsiyonu kullan.' : ''}`, { from: 'asst', type: 'loan' });
+    }
+    if (S.week > 0 && S.week % 8 === 0) {
+      const out = KM.loanedOut(S, S.user);
+      if (out.length) KM.addNews(S, 'Kiralıktaki oyuncularımız', out.map((p) => `${p.n} (${team(S, p.tm).name}): ${p.s.app} maç, ${p.s.g} gol${p.s.app ? `, ortalama ${(p.s.rt / p.s.app).toFixed(1)}` : ''}`).join('. ') + '.', { from: 'asst', type: 'loan' });
+    }
+    if (KM.circWeek) KM.circWeek(S);
   };
 
   // ---------- sezon sonu ----------
   KM.mktSeasonEnd = function (S) {
     if (!S.mkt) return;
     const r = Math.random;
-    // serbest oyuncular: yaşlanır, uzun süre kulüpsüz kalanlar ve yaşlılar listeden çıkar
+    const notes = [];
+    // biten kiralıklar: yapay zekâ kulübü opsiyonu kullanabilir, yoksa oyuncu döner
+    for (const p of Object.values(S.players)) {
+      if (!p.ln || p.ln.end > S.season) continue;
+      const b = team(S, p.tm), owner = team(S, p.ln.o);
+      if (!b || !owner) { delete p.ln; continue; }
+      const avg = p.s.app ? p.s.rt / p.s.app : 0;
+      if (b.id !== S.user && p.ln.opt && b.budget >= p.ln.opt && (avg >= 6.7 || p.ovr >= b.level) && p.s.app >= 8 && r() < 0.7) {
+        b.budget = Math.round((b.budget - p.ln.opt) * 100) / 100;
+        owner.budget = Math.round((owner.budget + p.ln.opt) * 100) / 100;
+        if (owner.id === S.user) notes.push(`${b.name}, ${p.n} için ${KM.money(p.ln.opt)} satın alma opsiyonunu kullandı.`);
+        const ct = KM.ct(S, p);
+        if (ct.end <= S.season) p.ct = { w: Math.max(ct.w, KM.fairWage(S, p, b)), end: S.season + rint(r, 2, 3) };
+        delete p.ln; delete p.lnWk;
+        continue;
+      }
+      if (owner.id === S.user) notes.push(`${p.n} kiralık döndü (${b.name}: ${p.s.app} maç, ${p.s.g} gol).`);
+      if (b.id === S.user) notes.push(`${p.n} kulübü ${owner.name} takımına döndü.`);
+      KM.endLoan(S, p);
+    }
+    if (notes.length) KM.addNews(S, 'Kiralıklar sona erdi', notes.join(' '), { from: 'asst', type: 'loan' });
+    // serbest oyuncular: yaşlanır; yaşlılar ve uzun süre kulüpsüz kalanlar futbolu bırakır
     for (const id of S.mkt.free.slice()) {
       const p = S.players[id];
       if (!p) { S.mkt.free = S.mkt.free.filter((x) => x !== id); continue; }
       p.age++;
       p.s = { app: 0, g: 0, a: 0, rt: 0 };
       if (p.age >= 30) p.ovr = Math.max(45, p.ovr - rint(r, 0, 2));
-      if (p.age >= 35 || S.season - (p.faSince || S.season) >= 1) {
+      if (p.age >= 35 || S.season - (p.faSince || S.season) >= 2 || (p.gen && S.season - (p.faSince || S.season) >= 1 && r() < 0.5)) {
         S.mkt.free = S.mkt.free.filter((x) => x !== id);
+        if (KM.onRetire) KM.onRetire(S, p, null);
         delete S.players[id];
       }
     }
@@ -509,6 +791,7 @@
       }
     }
     if (leaving.length) KM.addNews(S, 'Sözleşmesi biten oyuncular', `Sözleşmeleri sona eren ${leaving.join(', ')} kulüpten ayrıldı.`);
+    for (const p of Object.values(S.players)) delete p.ll;
     S.mkt.neg = {};
     S.mkt.offers = [];
     S.mkt.lock = {};
